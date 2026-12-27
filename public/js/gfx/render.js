@@ -41,6 +41,7 @@ export class Renderer {
       case 'land': this.spray(e.x, e.y, e.hard ? 14 : 6, '#6f625a', e.hard ? 6 : 3, { k: 'puff', r: 9, a: -Math.PI / 2, w: 3 }); if (e.hard) this.shake = Math.max(this.shake, 6); break;
       case 'bounce': this.spray(e.x, e.y, 8, ['#f3e3bb', '#8d7a78'], 6, { k: 'puff', a: -Math.PI / 2, w: 2 }); break;
       case 'rise': this.spray(e.x, e.y, 16, [SPC[e.sprite] || '#f3e3bb', '#f3e3bb'], 7, { k: 'glow', a: Math.PI / 2, w: 1.2 }); break;
+      case 'zap': { const n = Math.min(26, 6 + Math.hypot(e.x2 - e.x, e.y2 - e.y) / 26); for (let i = 0; i <= n; i++) this.add({ k: 'glow', x: lerp(e.x, e.x2, i / n), y: lerp(e.y, e.y2, i / n), r: 11, life: 14 + i / n * 14, col: i % 3 ? '#a07ab0' : '#f3e3bb' }); break; }
       case 'blink': this.ring(e.x, e.y, 80, '#a07ab0'); this.spray(e.x, e.y, 14, ['#a07ab0', '#f3e3bb'], 7, { k: 'glow' }); break;
       case 'ult': { this.cut = { id: e.id, name: e.name, who: f.name, age: 0, col: c }; this.ring(e.x, e.y - 45, 260, c, { w: 24, life: 30 }); this.spray(e.x, e.y - 45, 30, [c, '#f3e3bb'], 14, { k: 'glow' }); this.shake = 10; break; }
       case 'block': this.spray(e.x, e.y, 6, '#a9c0c4', 6, { k: 'spark' }); break;

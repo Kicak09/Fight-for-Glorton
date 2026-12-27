@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { World, NO_INPUT } from '../public/js/sim/world.js';
 import { FIGHTER_IDS } from '../public/js/data/fighters.js';
 import { ITEM_IDS } from '../public/js/data/items.js';
+import { ARENA_IDS } from '../public/js/data/arenas.js';
+import { DEFAULTS } from '../public/js/data/modes.js';
 import { players } from './helpers.js';
 test('każda moc każdego zawodnika działa na ziemi i w powietrzu', () => {
   const dirs = { n: [0, 0], s: [1, 0], u: [0, -1], d: [0, 1] };
@@ -28,4 +30,18 @@ test('większe obrażenia to dalszy lot, tarcza chroni, drużyna nie rani swoich
   assert.ok(kb(120) > kb(0) * 1.8);
   let w = mk(), f = w.fighters[1]; f.inv = 0; f.act = 'shield'; w.hit(f, { dmg: 10, kb: 6, dir: 1, src: w.fighters[0] }); assert.equal(f.dmg, 0);
   w = mk({ teams: 2 }); assert.ok(w.same(w.fighters[0], w.fighters[2])); assert.ok(!w.same(w.fighters[0], w.fighters[1]));
+});
+
+test('postać nigdy nie przeskakuje po planszy bez smugi', () => {
+  for (const [n, arena] of ARENA_IDS.entries()) {
+    const w = new World({ arena, seed: 11 + n, players: Array.from({ length: 10 }, (_, i) => ({ id: i, name: 'b', char: FIGHTER_IDS[(i + n) % FIGHTER_IDS.length], bot: 3 })), options: { ...DEFAULTS, lives: 9, mode: 'zycia' } }), m = new Map();
+    for (let t = 0; t < 1500 && !w.over; t++) {
+      const pre = w.fighters.map(f => [f.x, f.y, f.dead, Math.hypot(f.vx, f.vy)]); w.step(m); const zap = w.events.some(e => e.k === 'zap'); w.events.length = 0; if (zap) continue;
+      w.fighters.forEach((f, i) => { const [x, y, dead, v] = pre[i]; if (dead || f.dead || f.out) return; const d = Math.hypot(f.x - x, f.y - y); assert.ok(d < Math.max(v, Math.hypot(f.vx, f.vy)) + 70, `${arena} ${f.char} skok o ${Math.round(d)} w klatce ${t}`); });
+    }
+  }
+});
+test('szybki upadek na dach kończy się na dachu, nie na krawędzi', () => {
+  const w = new World({ arena: 'kuchnia', seed: 1, players: [{ id: 1, name: 'a', char: 'halina' }, { id: 2, name: 'b', char: 'yeti' }], options: { ...DEFAULTS, mode: 'zycia', items: 0 } }), f = w.fighters[0], m = new Map();
+  for (let y = 0; y < 24; y++) { f.x = 150; f.y = -40 - y; f.vy = 22; f.vx = 0; f.ground = null; f.fast = true; f.act = 'free'; for (let t = 0; t < 8; t++) w.step(m); assert.ok(Math.abs(f.x - 150) < 40 && f.ground, `x=${f.x} przy starcie ${-40 - y}`); }
 });

@@ -17,6 +17,6 @@ export const ITEMS = {
   bumerang: { name: 'Wieszak', held: 'wieszak', uses: 5, p: 6 },
   budzik: { name: 'Budzik', inst: 'timestop', v: 130, p: 3 },
   magnes: { name: 'Magnes', inst: 'magnet', v: 0, p: 4 },
-  zamiana: { name: 'Zamiana miejsc', inst: 'swap', v: 0, p: 4 },
+  zamiana: { name: 'Zamiana z najbliższym', inst: 'swap', v: 0, p: 4 },
 };
 export const ITEM_IDS = Object.keys(ITEMS);

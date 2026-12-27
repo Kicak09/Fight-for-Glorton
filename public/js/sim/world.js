@@ -46,7 +46,7 @@ export class World {
     this.byId = new Map(this.fighters.map(f => [f.id, f]));
     if (o.mutators && this.mut.has('grawitacja')) a.grav *= .55;
     this.movePlats();
-    this.fighters.forEach((f, i) => { const s = this.spawnPoint(i, n); f.x = s.x; f.y = s.y; f.face = s.x > 0 ? -1 : 1; });
+    this.fighters.forEach((f, i) => { const s = this.spawnPoint(i, n); if (!this.free(f, s.x, s.y)) { const q = this.plats.filter(p => p.solid && Math.abs(s.x - p.x) < p.w / 2 + f.wd).sort((a, b) => a.y - b.y)[0]; if (q) { s.y = q.y; s.x = Math.max(q.x - q.w / 2 + 24, Math.min(q.x + q.w / 2 - 24, s.x)); } } f.x = s.x; f.y = s.y; f.face = s.x > 0 ? -1 : 1; });
     if (this.rule.start) this.rule.start(this);
     this.nextItem = 240;
   }
@@ -80,11 +80,12 @@ export class World {
   addHaz(h) { h.age = 0; h.hits = new Map(); if (h.on === undefined) h.on = true; this.haz.push(h); return h; }
 
   movePlats() {
+    this.pt = this.pt == null ? 0 : this.pt + 1; // własny zegar: po zatrzymaniu czasu platformy ruszają z tego samego miejsca
     for (const p of this.plats) {
       const ox = p.x, oy = p.y;
-      if (p.path) { const a = (this.t / p.path.per + (p.path.ph || 0)) * Math.PI * 2; if (p.path.t === 'h') p.x = p.x0 + Math.sin(a) * p.path.amp; else if (p.path.t === 'v') p.y = p.y0 + Math.sin(a) * p.path.amp; else { p.x = p.x0 + Math.cos(a) * p.path.amp; p.y = p.y0 + Math.sin(a) * p.path.ry; } }
+      if (p.path) { const a = (this.pt / p.path.per + (p.path.ph || 0)) * Math.PI * 2; if (p.path.t === 'h') p.x = p.x0 + Math.sin(a) * p.path.amp; else if (p.path.t === 'v') p.y = p.y0 + Math.sin(a) * p.path.amp; else { p.x = p.x0 + Math.cos(a) * p.path.amp; p.y = p.y0 + Math.sin(a) * p.path.ry; } }
       if (p.sink) { const tgt = p.y0 + Math.min(200, p.load * 46 * p.sink); p.y += Math.max(-1.2, Math.min(1.4, tgt - p.y)); }
-      if (p.whale) p.y += Math.max(-2.4, Math.min(1.8, (p.ty || 0) + Math.sin(this.t / 60) * 8 - p.y));
+      if (p.whale) p.y += Math.max(-2.4, Math.min(1.8, (p.ty || 0) + Math.sin(this.pt / 60) * 8 - p.y));
       if (p.crumble) {
         if (p.gone) { if (--p.gone === 0) { p.crack = 0; this.emit('form', { x: p.x, y: p.y, w: p.w }); } }
         else if (p.load || p.crack > p.crumble * .5) { p.crack = (p.crack || 0) + 1; if (p.crack >= p.crumble) { p.gone = 260; this.emit('crumble', { x: p.x, y: p.y, w: p.w }); } } else if (p.crack) p.crack = Math.max(0, p.crack - .5);
@@ -121,8 +122,8 @@ export class World {
   tick(f, o, k) { if (o[k] > 0 && --o[k] <= 0) delete o[k]; }
   stepFighter(f) {
     if (f.dead) { if (--f.dead <= 0) this.respawn(f); return; }
-    if (f.hs > 0) { f.hs--; return; }
-    if (this.stop && f !== this.stopBy) return;
+    const held = f.hs > 0 || this.stop && f !== this.stopBy; if (f.hs > 0) f.hs--;
+    if (held) { const g = f.ground; if (g && !g.gone && !g.dead) { f.x += g.dx; f.y = g.y; } return; } // zamrożony jedzie razem z platformą
     const i = f.in;
     for (const k of Object.keys(f.st)) this.tick(f, f.st, k);
     for (const k of Object.keys(f.buff)) this.tick(f, f.buff, k);
@@ -290,10 +291,15 @@ export class World {
     const ox = f.x, oy = f.y; f.x += f.vx; if (!f.ground) f.y += f.vy;
     // Ściany masywnych platform
     for (const p of this.plats) {
-      if (!p.solid || p.gone || p === f.ground) continue; const l = p.x - p.w / 2, r = p.x + p.w / 2;
+      if (!p.solid || p.gone || p === f.ground) continue;
+      if (f.vy >= 0 && oy <= p.y - p.dy + 8) continue; // spada na dach z góry: to lądowanie, nie ściana
+      const l = p.x - p.w / 2, r = p.x + p.w / 2;
       if (f.y > p.y + 12 && f.y - f.h * .8 < p.y + p.h && f.x + f.wd * .4 > l && f.x - f.wd * .4 < r) {
         if (oy - f.h * .8 >= p.y + p.h - 4 && f.vy < 0) { f.y = p.y + p.h + f.h * .8; f.vy = 1; continue; }
-        const s = f.x < p.x ? -1 : 1; f.x = s < 0 ? l - f.wd * .4 : r + f.wd * .4;
+        const s = f.x < p.x ? -1 : 1, side = s < 0 ? f.x + f.wd * .4 - l : r + f.wd * .4 - f.x;
+        // Głęboko w środku (np. platforma na niego najechała): wypychamy najkrótszą drogą, nigdy przez całą planszę.
+        if (side > 60) { const top = f.y - p.y, bot = p.y + p.h + f.h * .8 - f.y; if (top <= bot || p.h > 200) f.y -= Math.min(top, 24); else f.y += Math.min(bot, 24); f.vy = 0; continue; }
+        f.x = s < 0 ? l - f.wd * .4 : r + f.wd * .4;
         if (f.hitstun > 8 && Math.abs(f.vx) > 9) { f.vx *= -.6; this.emit('wall', { x: f.x, y: f.y - 40 }); } else { if (Math.sign(f.vx) === -s) f.vx = 0;
           // Podciągnięcie na krawędź, gdy gracz pcha w stronę platformy
           if (!f.hitstun && f.in.x * -s > .3 && f.y - f.h < p.y + 24 && f.vy > -6 && !f.mantle && p.w > 60) { f.vy = -10.5; f.mantle = true; f.upUsed = false; f.inv = Math.max(f.inv, 12); if (f.act === 'special') { f.act = 'free'; f.mv = null; } this.emit('jump', { x: f.x, y: f.y }); } }
@@ -362,12 +368,16 @@ export class World {
       return --it.life > 0 && it.y < 500;
     });
   }
+  // Czy ciało postaci zmieści się w tym miejscu (nie w środku budynku)?
+  free(f, x, y) { return !this.plats.some(p => p.solid && !p.gone && y > p.y + 4 && y - f.h * .8 < p.y + p.h && x + f.wd * .4 > p.x - p.w / 2 && x - f.wd * .4 < p.x + p.w / 2); }
   pickup(f, k) {
     const d = ITEMS[k]; f.stats.items++; this.emit('item', { x: f.x, y: f.y - f.h, id: f.id, name: d.name, kind: k });
     if (d.buff) f.buff[d.buff] = d.dur; else if (d.held) f.held = { k: d.held, uses: d.uses };
     else if (d.inst === 'heal') f.dmg = Math.max(0, f.dmg - d.v); else if (d.inst === 'charge') f.ult = Math.min(100, f.ult + d.v);
     else if (d.inst === 'timestop') { this.stop = d.v; this.stopBy = f; }
     else if (d.inst === 'magnet') { for (const o of this.alive()) if (!this.same(f, o) && !o.boss) { o.vx = Math.sign(f.x - o.x) * Math.min(24, Math.abs(f.x - o.x) / 14); o.vy = -7; o.ground = null; } this.emit('pull', { x: f.x, y: f.y - 40, r: 600 }); }
-    else if (d.inst === 'swap') { const l = this.alive().filter(o => !o.boss), pos = l.map(o => [o.x, o.y - 6]); l.forEach((o, i) => { [o.x, o.y] = pos[(i + 1) % l.length]; o.ground = null; o.vy = 0; this.emit('blink', { x: o.x, y: o.y - 40 }); }); }
+    else if (d.inst === 'swap') { // Tylko podnoszący i najbliższy rywal, ze smugą między nimi: widać, kto gdzie trafił.
+      const o = this.alive().filter(q => q !== f && !q.boss).sort((a, b) => Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y))[0];
+      if (o && !f.boss) { const a = [f.x, f.y - 6], b = [o.x, o.y - 6]; [f.x, f.y] = b; [o.x, o.y] = a; for (const q of [f, o]) { q.ground = null; q.vx = q.vy = 0; q.inv = Math.max(q.inv, 25); } this.emit('zap', { x: a[0], y: a[1] - 40, x2: b[0], y2: b[1] - 40 }); this.emit('blink', { x: a[0], y: a[1] - 40 }); this.emit('blink', { x: b[0], y: b[1] - 40 }); } }
   }
 }

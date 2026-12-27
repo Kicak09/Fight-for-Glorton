@@ -5,7 +5,7 @@
 <body>
 <main id="menu">
   <header><canvas id="prev" aria-hidden="true"></canvas><div class="who"><input id="name" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Twoje imię" aria-label="Twoje imię"><p id="tag"></p><button id="ready" class="big">Gotowy!</button></div></header>
-  <button id="full" hidden></button>
+  <div id="tools"><button id="lay">✥ Ułóż przyciski</button><button id="full" hidden></button></div>
   <nav id="tabs" role="tablist"><button data-t="hero">Postać</button><button data-t="style">Wygląd</button><button data-t="photo">Zdjęcie</button><button data-t="game">Gra</button><button data-t="help">Pomoc</button></nav>
   <div id="page"></div>
 </main>
@@ -17,6 +17,7 @@
   <div class="b" id="b-s" data-k="2"><svg viewBox="0 0 24 24"><path d="M14 1 4 14h6l-1 9 11-14h-7z"/></svg><em>MOC</em></div>
   <div class="b" id="b-j" data-k="0"><svg viewBox="0 0 24 24"><path d="M12 2 2.5 12H8v9h8v-9h5.5z"/></svg><em>SKOK</em></div>
   <div class="b" id="b-a" data-k="1"><svg viewBox="0 0 24 24"><path d="M4 9.5C4 7 6 6 8 6V5a2 2 0 0 1 4-.7A2 2 0 0 1 16 5.5a2.2 2.2 0 0 1 4 1.5v7c0 5-3 8-8 8s-8-3-8-7z"/></svg><em>CIOS</em></div>
+  <div id="ed"><button id="ed-m" aria-label="Mniejsze">−</button><b id="ed-n"></b><button id="ed-p" aria-label="Większe">+</button><i></i><button id="ed-r">Od nowa</button><button id="ed-ok" class="big">Gotowe</button></div><p id="edh">Przeciągnij przycisk tam, gdzie Ci wygodnie. Dotknij go i użyj − i +, żeby zmienić wielkość.</p>
   <div id="over"></div><div id="hit"></div>
 </section>
 <section id="sheet" hidden></section>

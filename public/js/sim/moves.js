@@ -45,7 +45,7 @@ export function stepMove(w, f, i) {
       f.vx *= .5; f.vy *= .5; m.noGrav = true;
       if (t === 8) {
         w.emit('blink', { x: f.x, y: mid(f) }); const up = d.up || i.y < -.5; let dx = d.up ? i.x * .7 : (Math.abs(i.x) > .2 ? sgn(i.x) : f.face), dy = up ? -1 : i.y > .5 && !f.ground ? .8 : 0; const l = Math.hypot(dx, dy) || 1;
-        f.x += dx / l * d.dist; f.y += dy / l * d.dist; f.ground = null; f.inv = Math.max(f.inv, 6); f.vy = up ? -4 : 0; w.emit('blink', { x: f.x, y: mid(f) });
+        let far = d.dist; while (far > 0 && !w.free(f, f.x + dx / l * far, f.y + dy / l * far)) far -= 8; far = Math.max(0, far); const x0 = f.x; f.x += dx / l * far; f.y += dy / l * far; w.emit('zap', { x: x0, y: mid(f) - dy / l * far, x2: f.x, y2: mid(f) }); f.ground = null; f.inv = Math.max(f.inv, 6); f.vy = up ? -4 : 0; w.emit('blink', { x: f.x, y: mid(f) });
         w.strike(f, f.x, mid(f), d.r * f.scale, m.hit, o => w.hit(o, mk(f, d, { dir: sgn(o.x - f.x) })));
       } if (t > 20) end(f); break;
     case 'slam': {

@@ -28,6 +28,8 @@ Podczas gry internet nie jest potrzebny. Najlepiej działa w Chrome lub Edge.
 
 - **Połączenie się rwie**: kolorowa kropka u góry kontrolera pokazuje jego jakość. Podejdź bliżej routera i wyłącz oszczędzanie baterii w telefonie. Po zerwaniu telefon sam wraca do walki.
 
+Każdy może ustawić przyciski po swojemu: w menu telefonu **Ułóż przyciski**. Przeciągnij przycisk w wygodne miejsce, a − i + zmieniają jego wielkość. Telefon to zapamiętuje.
+
 ## Pełny ekran na telefonie
 
 - **Android**: włącza się sam po pierwszym dotknięciu.
