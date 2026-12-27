@@ -1,6 +1,6 @@
 // Silnik rozgrywki: 60 kroków na sekundę, bez zależności od przeglądarki (testowalny w Node).
 import { FIGHTERS } from '../data/fighters.js';
-import { ARENAS } from '../data/arenas.js';
+import { ARENAS, MORE } from '../data/arenas.js';
 import { ITEMS, ITEM_IDS } from '../data/items.js';
 import { MODES, DEFAULTS } from '../data/modes.js';
 import { RULES, results } from './modes.js';
@@ -33,9 +33,10 @@ export class World {
     this.wind = 0; this.stop = 0; this.stopBy = null; this.over = false; this.slowmo = 0; this.overtime = 0;
     this.mut = new Set(o.mutators || []);
     const n = cfg.players.length, def = ARENAS[cfg.arena];
-    const k = n > 12 ? 1.4 : n > 8 ? 1.27 : n > 5 ? 1.12 : 1;
+    const k = n > 12 ? 1.95 : n > 9 ? 1.7 : n > 7 ? 1.5 : n > 5 ? 1.3 : n > 3 ? 1.12 : 1, kb = 1 + (k - 1) * .72; // więcej graczy = szersza arena
     const a = this.arena = { id: cfg.arena, k, tick: def.tick, grav: def.grav || .62, ...def.make(k) };
-    a.blast = { l: -1060 * k - 40, r: 1060 * k + 40, t: -950, b: 520 };
+    if (n > 8 && MORE[cfg.arena]) a.plats.push(...MORE[cfg.arena](k)); // piętro wyżej dla tłumu
+    a.blast = { l: -1060 * kb - 40, r: 1060 * kb + 40, t: -950, b: 520 };
     this.plats = a.plats; this.plats.forEach((p, i) => { p.i = i; p.x0 = p.x; p.y0 = p.y; p.dx = p.dy = 0; p.load = 0; });
     this.mode = o.mode; this.rule = RULES[o.mode]; const md = MODES[o.mode];
     this.teams = md.force || (md.teams && o.teams > 1 ? o.teams : o.mode === 'boss' ? 2 : 0);

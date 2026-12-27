@@ -1,18 +1,24 @@
 # WYLOT!
 
-Imprezowa bijatyka na telewizor, sterowana telefonami. Im więcej obrażeń ma przeciwnik, tym dalej leci. Wyrzuć go poza ekran.
+Mroczna, gotycka bijatyka na telewizor, sterowana telefonami. Im więcej obrażeń ma przeciwnik, tym dalej leci. Wyrzuć go poza ekran.
 
 To oryginalna gra w duchu dawnych przeglądarkowych bijatyk na arenie: własne postacie, plansze, grafika i muzyka.
 
 ## Uruchomienie
 
-1. Zainstaluj [Node.js](https://nodejs.org) (wersja LTS) na komputerze podłączonym do telewizora. Tylko raz.
-2. Na stronie repozytorium wybierz **Code → Download ZIP** i rozpakuj.
-3. Kliknij dwa razy **START-Windows.bat** (Windows) albo **START-Mac-Linux.command** (Mac, Linux).
+**Windows, bez instalowania czegokolwiek:**
+
+1. Pobierz [**WYLOT.exe**](https://github.com/Kicak09/Fight-for-Glorton/releases/download/gra/WYLOT.exe) na komputer podłączony do telewizora.
+2. Kliknij go dwa razy. Jeśli Windows pokaże niebieskie okno, wybierz **Więcej informacji → Uruchom mimo to** (plik nie ma płatnego podpisu).
+3. Gdy zapyta o zaporę, zezwól na **sieci prywatne**. Bez tego telefony się nie połączą.
 4. Gra otworzy się w przeglądarce. Kliknij **Zaczynamy**, potem **Pełny ekran**.
 5. Gracze skanują kod QR telefonem. Muszą być w **tej samej sieci Wi-Fi** co komputer.
 
-Internet nie jest potrzebny. Najlepiej działa w Chrome lub Edge.
+Czarne okno z adresem to serwer gry: zostaw je otwarte, zamknięcie kończy zabawę.
+
+**Mac, Linux albo wersja z kodu:** **Code → Download ZIP**, rozpakuj i kliknij dwa razy **START-Mac-Linux.command** (na Windows **START-Windows.bat**). Jeśli brakuje Node.js, skrypt sam pobierze go do folderu gry.
+
+Podczas gry internet nie jest potrzebny. Najlepiej działa w Chrome lub Edge.
 
 ## Gdy telefon się nie łączy
 
@@ -46,7 +52,7 @@ Pierwszy podłączony telefon to kapitan: ustawia grę w zakładce „Gra ★”
 
 ## Dla osoby technicznej
 
-Bez instalowania zależności i bez budowania. Serwer tylko przekazuje wiadomości, a rozgrywka liczy się w przeglądarce ekranu głównego.
+Bez instalowania zależności. `node tools/build.mjs win` składa WYLOT.exe, a GitHub Actions robi to po każdym wypchnięciu zmian. Serwer tylko przekazuje wiadomości, a rozgrywka liczy się w przeglądarce ekranu głównego.
 
 ```
 server/server.js     pliki + WebSocket (telefon ↔ ekran)
@@ -60,4 +66,4 @@ tools/balance.mjs    balans postaci na meczach botów
 
 Testy: `npm test`. Inny port: zmienna `PORT`.
 
-Biblioteki w repozytorium: ws i qrcode-generator (MIT), kroje Titan One i Barlow (OFL).
+Biblioteki w repozytorium: ws i qrcode-generator (MIT), kroje Grenze Gotisch i Grenze (OFL).

@@ -5,7 +5,7 @@ const rnd = (w, a, b) => a + w.rand() * (b - a);
 
 export const ARENAS = {
   blok: {
-    name: 'Dach wieżowca', desc: 'Wichura spycha z dachu. Uważaj na windę.', diff: 1, tempo: 112,
+    name: 'Blok pod Krwawym Księżycem', desc: 'Wichura spycha z dachu. Winda jeździ, choć nikt jej nie wołał.', diff: 1, tempo: 112,
     make: k => ({ plats: [
       P(0, 0, 900 * k, { solid: 1, h: 420, skin: 'blok' }), P(-300 * k, -150, 200 * k, { skin: 'balkon' }), P(300 * k, -150, 200 * k, { skin: 'balkon' }),
       P(0, -290, 220 * k, { skin: 'reklama' }), P(-590 * k, -60, 130 * k, { skin: 'winda', path: { t: 'v', amp: 170, per: 420 } }), P(590 * k, -60, 130 * k, { skin: 'winda', path: { t: 'v', amp: 170, per: 420, ph: .5 } })] }),
@@ -16,7 +16,7 @@ export const ARENAS = {
     },
   },
   pociag: {
-    name: 'Pociąg do nikąd', desc: 'Znaki nad torami nie zatrzymują się dla nikogo.', diff: 2, tempo: 140,
+    name: 'Pociąg do nikąd', desc: 'Nikt nie sprzedaje biletów powrotnych. Uważaj na znaki.', diff: 2, tempo: 140,
     make: k => ({ plats: [
       P(-430 * k, 0, 390 * k, { solid: 1, h: 120, skin: 'wagon', path: { t: 'v', amp: 5, per: 46 } }), P(0, 0, 390 * k, { solid: 1, h: 120, skin: 'wagon2', path: { t: 'v', amp: 5, per: 46, ph: .33 } }), P(430 * k, 0, 390 * k, { solid: 1, h: 120, skin: 'lokomotywa', path: { t: 'v', amp: 5, per: 46, ph: .66 } }),
       P(-430 * k, -140, 190 * k, { skin: 'skrzynia' }), P(0, -165, 220 * k, { skin: 'skrzynia' }), P(430 * k, -140, 170 * k, { skin: 'skrzynia' })],
@@ -38,7 +38,7 @@ export const ARENAS = {
       if (c === 640) w.emit('warn', { text: 'LAWA IDZIE W GÓRĘ!' });
       const target = c > 720 && c < 1010 ? -45 : 190;
       L.y += Math.max(-2.2, Math.min(2.6, target - L.y));
-      if (w.t % 170 === 90) w.addHaz({ sprite: 'bomba-lawa', x: rnd(w, -600, 600), y: L.y, vx: rnd(w, -3, 3), vy: -rnd(w, 15, 21), g: .4, r: 20, dmg: 9, kb: 9, ang: 80, life: 200, status: ['burn', 90] });
+      if (w.t % 170 === 90) w.addHaz({ sprite: 'bomba-lawa', x: rnd(w, -600, 600) * w.arena.k, y: L.y, vx: rnd(w, -3, 3) * w.arena.k, vy: -rnd(w, 15, 21), g: .4, r: 20, dmg: 9, kb: 9, ang: 80, life: 200, status: ['burn', 90] });
     },
   },
   okret: {
@@ -53,13 +53,13 @@ export const ARENAS = {
     },
   },
   stacja: {
-    name: 'Stacja „Poczekalnia”', desc: 'Mało grawitacji, dużo meteorów.', diff: 2, tempo: 104, grav: .52,
+    name: 'Stacja „Poczekalnia”', desc: 'Mało grawitacji, dużo meteorów. Coś patrzy.', diff: 2, tempo: 104, grav: .52,
     make: k => ({ plats: [
       P(0, 0, 460 * k, { solid: 1, h: 70, skin: 'modul' }), P(-450 * k, 40, 240 * k, { solid: 1, h: 50, skin: 'modul' }), P(450 * k, 40, 240 * k, { solid: 1, h: 50, skin: 'modul' }),
       P(0, -230, 170 * k, { skin: 'panel', path: { t: 'c', amp: 270 * k, ry: 110, per: 900 } }), P(0, -230, 170 * k, { skin: 'panel', path: { t: 'c', amp: 270 * k, ry: 110, per: 900, ph: .5 } }), P(0, -230, 140, { skin: 'panel' })] }),
     tick(w) {
       if (w.t % 540 === 330) { w.emit('warn', { text: 'DESZCZ METEORÓW' }); w.met = 8; }
-      if (w.met > 0 && w.t % 16 === 0) { w.met--; w.addHaz({ sprite: 'meteor', x: rnd(w, -700, 700), y: w.arena.blast.t + 40, vx: rnd(w, -4, 4), vy: 10, g: .05, r: 24, dmg: 12, kb: 11, ang: 70, life: 200, boom: true }); }
+      if (w.met > 0 && w.t % 16 === 0) { w.met--; w.addHaz({ sprite: 'meteor', x: rnd(w, -700, 700) * w.arena.k, y: w.arena.blast.t + 40, vx: rnd(w, -4, 4) * w.arena.k, vy: 10, g: .05, r: 24, dmg: 12, kb: 11, ang: 70, life: 200, boom: true }); }
     },
   },
   lodowiec: {
@@ -68,7 +68,7 @@ export const ARENAS = {
       P(0, 20, 330 * k, { solid: 1, h: 150, skin: 'lod', ice: 1 }), ...[-1, 1].flatMap(s => [P(s * 255 * k, 20, 170 * k, { skin: 'kra', ice: 1, crumble: 70, h: 34 }), P(s * 435 * k, 0, 170 * k, { skin: 'kra', ice: 1, crumble: 70, h: 34 }), P(s * 610 * k, -40, 150 * k, { solid: 1, h: 90, skin: 'lod', ice: 1 }), P(s * 340 * k, -170, 180 * k, { skin: 'kra', ice: 1 })]), P(0, -190, 200 * k, { skin: 'kra', ice: 1, crumble: 80 }), P(0, -340, 150 * k, { skin: 'kra', ice: 1 })],
       liquid: { type: 'woda', y: 230, dmg: 5, kb: 15, status: ['slow', 60] } }),
     tick(w) {
-      if (w.t % 420 === 260) { const x = rnd(w, -550, 550); for (let i = -1; i <= 1; i++) w.addHaz({ sprite: 'sopel', x: x + i * 90, y: w.arena.blast.t + 60, vy: 0, g: 0, wait: 55 + i * 8, g2: .55, r: 20, dmg: 12, kb: 8, ang: 270, life: 260, boom: true, warnX: true }); }
+      if (w.t % 420 === 260) { const x = rnd(w, -550, 550) * w.arena.k; for (let i = -1; i <= 1; i++) w.addHaz({ sprite: 'sopel', x: x + i * 90, y: w.arena.blast.t + 60, vy: 0, g: 0, wait: 55 + i * 8, g2: .55, r: 20, dmg: 12, kb: 8, ang: 270, life: 260, boom: true, warnX: true }); }
     },
   },
   pierogarnia: {
@@ -85,7 +85,7 @@ export const ARENAS = {
     },
   },
   kuchnia: {
-    name: 'Kuchnia olbrzyma', desc: 'Palnik grzeje, toster strzela.', diff: 2, tempo: 116,
+    name: 'Kuchnia olbrzyma', desc: 'W słojach coś mruga. Palnik grzeje, toster strzela.', diff: 2, tempo: 116,
     make: k => ({ plats: [
       P(0, 0, 1120 * k, { solid: 1, h: 140, skin: 'blat' }), P(-370 * k, -120, 250 * k, { skin: 'patelnia' }), P(400 * k, -180, 200 * k, { solid: 1, h: 180, skin: 'toster' }), P(20 * k, -230, 260 * k, { skin: 'deska' }), P(-330 * k, -330, 190 * k, { skin: 'chochla', path: { t: 'h', amp: 120, per: 500 } })] }),
     tick(w) {
@@ -98,7 +98,7 @@ export const ARENAS = {
     },
   },
   wesele: {
-    name: 'Wesele u kuzyna', desc: 'Stoły odbijają jak trampoliny. Orkiestra nie zna litości.', diff: 1, tempo: 144,
+    name: 'Wesele upiorów', desc: 'Goście siedzą od stu lat. Stoły odbijają, orkiestra nie zna litości.', diff: 1, tempo: 144,
     make: k => ({ plats: [
       P(0, 0, 1000 * k, { solid: 1, h: 60, skin: 'parkiet' }), P(-350 * k, -95, 210 * k, { skin: 'stol', bounce: 19 }), P(350 * k, -95, 210 * k, { skin: 'stol', bounce: 19 }), P(0, -140, 230 * k, { skin: 'tort' }), P(-200 * k, -300, 170 * k, { skin: 'girlanda' }), P(200 * k, -300, 170 * k, { skin: 'girlanda' }), P(-610 * k, -210, 150 * k, { skin: 'girlanda' }), P(610 * k, -210, 150 * k, { skin: 'girlanda' })] }),
     tick(w) {
@@ -119,7 +119,7 @@ export const ARENAS = {
     },
   },
   balony: {
-    name: 'Zlot balonów', desc: 'Kosz pod ciężarem opada. Dużo graczy, szybki zjazd.', diff: 3, tempo: 108,
+    name: 'Ostatnie balony', desc: 'Kosz opada pod ciężarem win. I graczy.', diff: 3, tempo: 108,
     make: k => ({ plats: [
       P(0, 0, 360 * k, { solid: 1, h: 70, skin: 'gondola', sink: .35 }), P(-380 * k, -60, 230 * k, { solid: 1, h: 60, skin: 'gondola', sink: .7 }), P(380 * k, -60, 230 * k, { solid: 1, h: 60, skin: 'gondola', sink: .7 }),
       P(-200 * k, -210, 150 * k, { skin: 'chmura', bounce: 17 }), P(200 * k, -210, 150 * k, { skin: 'chmura', bounce: 17 }), P(-600 * k, -190, 150 * k, { skin: 'chmura' }), P(600 * k, -190, 150 * k, { skin: 'chmura' }), P(0, -350, 190 * k, { skin: 'chmura', path: { t: 'h', amp: 260, per: 700 } })] }),
@@ -143,3 +143,13 @@ export const ARENAS = {
 };
 export const ARENA_IDS = Object.keys(ARENAS);
 export const TIPS = {};
+
+// Dodatkowe platformy przy 9 i więcej graczach: walka rozchodzi się w górę zamiast tłoczyć na podłodze.
+const two = (x, y, w, o) => k => [P(-x * k, y, w * k, { ...o }), P(x * k, y, w * k, { ...o })];
+export const MORE = {
+  blok: two(520, -320, 150, { skin: 'balkon' }), pociag: two(215, -310, 170, { skin: 'deska' }), wulkan: two(370, -410, 150, { skin: 'skalka' }),
+  statek: k => [P(-400 * k, -270, 170 * k, { skin: 'reja', path: { t: 'v', amp: 26, per: 330 } }), P(320 * k, -330, 170 * k, { skin: 'reja', path: { t: 'v', amp: 26, per: 330 } })],
+  kosmos: two(470, -140, 170, { skin: 'panel' }), lodowiec: two(170, -340, 160, { skin: 'kra', ice: 1 }), fabryka: two(560, -330, 140, { skin: 'polka' }),
+  kuchnia: k => [P(-590 * k, -230, 140 * k, { skin: 'deska' }), P(260 * k, -350, 170 * k, { skin: 'deska' })],
+  wesele: two(420, -400, 150, { skin: 'girlanda' }), zegar: two(650, -170, 140, { skin: 'zab' }), balony: two(410, -370, 140, { skin: 'chmura', bounce: 17 }), wieloryb: two(310, -420, 150, { skin: 'tratwa' }),
+};
