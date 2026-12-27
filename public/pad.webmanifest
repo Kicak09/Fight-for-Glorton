@@ -1,1 +1,1 @@
-{"name":"WYLOT! Kontroler","short_name":"WYLOT!","start_url":"/p","display":"fullscreen","background_color":"#120b0e","theme_color":"#120b0e","icons":[{"src":"/icon.svg","sizes":"any","type":"image/svg+xml"}]}
+{"name": "WYLOT! Kontroler", "short_name": "WYLOT!", "start_url": "/p", "display": "fullscreen", "background_color": "#120b0e", "theme_color": "#120b0e", "icons": [{"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml"}, {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png"}]}

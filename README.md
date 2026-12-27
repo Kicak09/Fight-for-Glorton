@@ -28,6 +28,11 @@ Podczas gry internet nie jest potrzebny. Najlepiej działa w Chrome lub Edge.
 
 - **Połączenie się rwie**: kolorowa kropka u góry kontrolera pokazuje jego jakość. Podejdź bliżej routera i wyłącz oszczędzanie baterii w telefonie. Po zerwaniu telefon sam wraca do walki.
 
+## Pełny ekran na telefonie
+
+- **Android**: włącza się sam po pierwszym dotknięciu.
+- **iPhone**: otwórz stronę w Safari, potem **Udostępnij → Do ekranu początkowego** i uruchom grę z ikony. Przeglądarka na iPhonie nie pozwala stronie ukryć pasków. Ikona pamięta adres komputera, więc gdy się zmieni, dodaj ją ponownie.
+
 ## Sterowanie
 
 | Przycisk | Działanie |
