@@ -21,7 +21,11 @@ if (win) { // Zdejmujemy podpis Node.js, bo po dołożeniu gry i tak byłby niew
   const pe = bin.readUInt32LE(0x3c), dir = pe + 24 + 112 + 4 * 8, at = bin.readUInt32LE(dir), n = bin.readUInt32LE(dir + 4); if (at) { bin.fill(0, dir, dir + 8); if (at + n >= bin.length - 8) bin = bin.subarray(0, at); }
 }
 fs.writeFileSync(out, bin, { mode: 0o755 });
-if (win && process.platform === 'win32') npx(`rcedit@4.0.1 ${out} --set-icon tools/wylot.ico --set-version-string ProductName "WYLOT!" --set-version-string FileDescription "WYLOT!" --set-version-string OriginalFilename WYLOT.exe`);
+if (win && process.platform === 'win32') { // ikona i nazwa programu
+  execSync('npm pack rcedit@4.0.1 --silent --pack-destination dist'); execSync('tar -xf rcedit-4.0.1.tgz', { cwd: dist });
+  execFileSync('dist/package/bin/rcedit-x64.exe', [out, '--set-icon', 'tools/wylot.ico', '--set-version-string', 'ProductName', 'WYLOT!', '--set-version-string', 'FileDescription', 'WYLOT!', '--set-version-string', 'OriginalFilename', 'WYLOT.exe'], { stdio: 'inherit' });
+  fs.rmSync('dist/package', { recursive: true }); fs.rmSync('dist/rcedit-4.0.1.tgz');
+}
 npx(`postject@1.0.0-alpha.6 ${out} NODE_SEA_BLOB dist/gra.blob --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2`);
 for (const f of ['gra.json', 'gra.cjs', 'gra.blob', 'sea.json']) fs.rmSync('dist/' + f);
 console.log(out, Math.round(fs.statSync(out).size / 1048576) + ' MB');
