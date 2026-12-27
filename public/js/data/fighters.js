@@ -241,5 +241,15 @@ export const FIGHTERS = {
       x: { name: 'Luk bagażowy', type: 'rain', sprite: 'walizka', count: 20, every: 5, dmg: 12, kb: 11, r: 26, explode: 80 },
     },
   },
+  stachu: {
+    name: 'Stachu Unemployed', tag: 'Oddzwonią na pewno', w: 98, spd: 1.03, jump: 1.03, pow: 1.05, h: 90, prop: 'podanie', c: '#6a5a8a',
+    moves: {
+      n: { name: 'Job application', type: 'shot', sprite: 'podanie', dmg: 7, kb: 6, speed: 14, r: 15, life: 60, cd: 28 },
+      s: { name: 'CV wraca z odmową', type: 'shot', sprite: 'podanie', dmg: 8, kb: 7, speed: 15, back: 22, r: 17, life: 90, pierce: true, cd: 58 },
+      u: { name: 'Lot na skórze', type: 'rise', sprite: 'kurz', dmg: 7, kb: 8, ang: 85, vy: -17, vx: 4, dur: 14, glide: 90, cd: 20 },
+      d: { name: 'Drzemka do czternastej', type: 'burst', sprite: 'leczenie', dmg: 5, kb: 6, r: 95, delay: 22, heal: 12, cd: 300 },
+      x: { name: 'Sto podań dziennie', type: 'rain', sprite: 'podanie', count: 30, every: 4, dmg: 9, kb: 9, r: 24, status: ['slow', 60] },
+    },
+  },
 };
 export const FIGHTER_IDS = Object.keys(FIGHTERS);
