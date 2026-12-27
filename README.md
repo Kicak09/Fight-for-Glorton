@@ -26,6 +26,8 @@ Podczas gry internet nie jest potrzebny. Najlepiej działa w Chrome lub Edge.
 - **Kod prowadzi pod zły adres**: kliknij „Nie działa? Pokaż inny adres” pod kodem.
 - **Sieć dla gości** często blokuje połączenia między urządzeniami. Użyj zwykłej sieci albo hotspotu.
 
+- **Połączenie się rwie**: kolorowa kropka u góry kontrolera pokazuje jego jakość. Podejdź bliżej routera i wyłącz oszczędzanie baterii w telefonie. Po zerwaniu telefon sam wraca do walki.
+
 ## Sterowanie
 
 | Przycisk | Działanie |
@@ -66,4 +68,4 @@ tools/balance.mjs    balans postaci na meczach botów
 
 Testy: `npm test`. Inny port: zmienna `PORT`.
 
-Biblioteki w repozytorium: ws i qrcode-generator (MIT), kroje Grenze Gotisch i Grenze (OFL).
+Biblioteki w repozytorium: ws, qrcode-generator i NoSleep.js (MIT), kroje Grenze Gotisch i Grenze (OFL).

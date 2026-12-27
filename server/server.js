@@ -90,8 +90,9 @@ export function createServer() {
 
   wss.on('connection', (ws, req) => {
     const q = new URL(req.url, 'http://x').searchParams;
-    ws.alive = true;
-    ws.on('pong', () => { ws.alive = true; });
+    ws.misses = 0;
+    ws.on('pong', () => { ws.misses = 0; });
+    ws.on('message', () => { ws.misses = 0; });
     ws.on('error', () => {});
     if (req.socket.setNoDelay) req.socket.setNoDelay(true);
 
@@ -118,7 +119,7 @@ export function createServer() {
     if (slot.ws) { const old = slot.ws; slot.ws = null; send(old, { t: 'elsewhere' }); old.close(); }
     slot.ws = ws; slot.seen = Date.now();
     send(ws, { t: 'hi', pid, tv: !!host });
-    if (slot.profile) send(host, { t: 'join', pid, profile: slot.profile });
+    if (slot.profile) send(host, { t: 'join', pid, profile: slot.profile, re: true }); // re: nowe połączenie, ekran ma odesłać stan gry
     ws.on('message', (data, bin) => {
       if (slot.ws !== ws) return;
       slot.seen = Date.now();
@@ -137,8 +138,8 @@ export function createServer() {
   });
 
   const beat = setInterval(() => {
-    for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; ws.ping(); }
-  }, 4000);
+    for (const ws of wss.clients) { if (ws.misses >= 5) { ws.terminate(); continue; } ws.misses++; ws.ping(); }
+  }, 4000); // Wi-Fi w telefonach potrafi zamilknąć na kilka sekund: zrywamy dopiero po ok. 20 s ciszy
   server.on('close', () => clearInterval(beat));
   server.shutdown = () => { for (const c of wss.clients) c.terminate(); server.close(); };
   wss.on('error', () => {});

@@ -32,21 +32,23 @@ function connect(take) {
     if (m.t === 'busy') box('Gra już działa na innym ekranie', 'Możesz przenieść ją tutaj. Telefony połączą się same.', 'Przenieś tutaj');
     else if (m.t === 'replaced') box('Gra przeszła na inny ekran', 'Ta karta już nie steruje rozgrywką.', 'Wróć tutaj');
     else if (m.t === 'host') { $('busy').classList.remove('on'); retry = 400; for (const q of [...players.values()]) if (q.kind === 'pad' && !m.pads.some(z => z.pid === q.pid)) players.delete(q.pid); m.pads.forEach(q => join(q.pid, q.profile, q.on)); lobby(); }
-    else if (m.t === 'join') join(m.pid, m.profile, true); else if (m.t === 'off') { const p = players.get(m.pid); if (p) { p.on = false; p.offAt = Date.now(); p.input = newInput(); lobby(); } } else if (m.t === 'gone') { players.delete(m.pid); lobby(); } else if (m.t === 'cmd') cmd(m.pid, m.c, m.v);
+    else if (m.t === 'join') join(m.pid, m.profile, true, m.re); else if (m.t === 'off') { const p = players.get(m.pid); if (p) { p.on = false; p.offAt = Date.now(); p.input = newInput(); lobby(); } } else if (m.t === 'gone') { players.delete(m.pid); lobby(); } else if (m.t === 'cmd') cmd(m.pid, m.c, m.v);
   };
   ws.onclose = () => { if (!stop) { setTimeout(() => connect(true), retry); retry = Math.min(4000, retry * 1.6); } };
 }
 $('b-btn').onclick = () => { $('busy').classList.remove('on'); connect(true); };
 
 const newInput = () => ({ x: 0, y: 0, bits: 0, c: null, buf: { j: 0, a: 0, s: 0, d: 0, u: 0 }, dir: {} }), KEYS = ['j', 'a', 's', 'd', 'u'];
-function join(pid, profile, on) {
+function join(pid, profile, on, re) {
   let p = players.get(pid); const fresh = !p; if (!p) players.set(pid, p = { pid, kind: 'pad', team: null, ready: false, input: newInput(), pts: 0 }); if (!FIGHTERS[profile.char]) profile.char = pick(FIGHTER_IDS);
   const used = new Set([...players.values()].filter(q => q !== p && q.kind !== 'bot').map(q => q.profile.color)); if (used.has(profile.color)) { const c = COLORS.findIndex((_, i) => !used.has(i)); if (c >= 0) { profile.color = c; tell(pid, { t: 'color', c }); } }
-  const wasOn = p.on; p.profile = profile; p.on = on; if (!on && !p.offAt) p.offAt = Date.now(); if (fresh && on) { S.play({ k: 'joined' }); if (inMatch()) msg(`${profile.name} dołączy od następnej rundy`); } const f = inMatch() && world.byId.get(pid); if (f && on && !wasOn) { p.last = ''; p.input = newInput(); tell(pid, { t: 'you', char: f.char, team: world.teams ? f.team : null }); }
+  const wasOn = p.on; p.profile = profile; p.on = on; if (!on && !p.offAt) p.offAt = Date.now(); if (fresh && on) { S.play({ k: 'joined' }); if (inMatch()) msg(`${profile.name} dołączy od następnej rundy`); } const f = inMatch() && world.byId.get(pid); if (f && on && (!wasOn || re)) { p.last = ''; p.input = newInput(); tell(pid, { t: 'you', char: f.char, team: world.teams ? f.team : null }); }
   looks(); lobby();
 }
 // Pakiet z telefonu: [pid, 1, x, y, trzymane, liczniki naciśnięć x3]
-function pad(b) { const p = players.get(b[0]); if (!p || b[1] !== 1) return; const i = p.input; i.x = Math.max(-1, Math.min(1, (b[2] - 127) / 120)); i.y = Math.max(-1, Math.min(1, (b[3] - 127) / 120)); i.bits = b[4]; const c = [b[5] & 15, b[5] >> 4, b[6] & 15, b[6] >> 4, b[7] & 15]; if (i.c) c.forEach((v, k) => { if (v !== i.c[k]) press(i, KEYS[k]); }); i.c = c; }
+function pad(b) { const p = players.get(b[0]); if (!p || b[1] !== 1) return; const i = p.input; p.inAt = performance.now(); i.x = Math.max(-1, Math.min(1, (b[2] - 127) / 120)); i.y = Math.max(-1, Math.min(1, (b[3] - 127) / 120)); i.bits = b[4]; const c = [b[5] & 15, b[5] >> 4, b[6] & 15, b[6] >> 4, b[7] & 15]; if (i.c) c.forEach((v, k) => { if (v !== i.c[k]) press(i, KEYS[k]); }); i.c = c; }
+// Telefon nadaje co 0,1 s. Gdy zamilknie, postać staje, zamiast biec w przepaść.
+setInterval(() => { const t = performance.now(); for (const p of players.values()) if (p.kind === 'pad' && p.inAt && t - p.inAt > 700) { p.input.x = p.input.y = p.input.bits = 0; } }, 200);
 function press(i, k) { i.buf[k] = 9; i.dir[k] = [i.x, i.y]; }
 // Naciśnięcia czekają do 9 klatek, aż postać skończy poprzedni ruch. Kierunek pamiętamy z chwili naciśnięcia.
 function toSim(i, f) {
