@@ -60,7 +60,7 @@ export function stepMove(w, f, i) {
       if (t === 1) w.emit('windup', { x: f.x, y: mid(f), r, t: d.delay, sprite: d.sprite });
       if (t >= d.delay && (t - d.delay) % gap === 0 && m.n < rep) {
         m.n++; m.hit.clear(); w.emit('burst', { x: f.x, y: mid(f), r, sprite: d.sprite, ult: m.ult });
-        w.strike(f, f.x, mid(f), r, m.hit, o => w.hit(o, mk(f, d, { dir: sgn(o.x - f.x), ang: d.flat ? 25 : 58 }))); if (d.buff) f.buff[d.buff[0]] = d.buff[1];
+        w.strike(f, f.x, mid(f), r, m.hit, o => w.hit(o, mk(f, d, { dir: sgn(o.x - f.x), ang: d.flat ? 25 : 58 }))); if (d.buff) f.buff[d.buff[0]] = d.buff[1]; if (d.heal) for (const o of w.alive()) if ((o === f || w.same(f, o)) && Math.hypot(o.x - f.x, o.y - f.y) < r) { o.dmg = Math.max(0, o.dmg - d.heal); w.emit('heal', { x: o.x, y: mid(o), id: o.id }); }
         if (d.needles) for (let k = 0; k < d.needles; k++) { const a = k / d.needles * 6.283 + m.n * .2; w.shots.push({ d: { dmg: 4, kb: 4 }, sprite: 'igla', x: f.x, y: mid(f), vx: Math.cos(a) * 15, vy: Math.sin(a) * 15, r: 9, life: 34, age: 0, src: f, face: 1, bounce: 0, hit: new Set(), rot: a, ult: true, seed: 0 }); }
       }
       if (t > d.delay + (rep - 1) * gap + 14) end(f); break; }

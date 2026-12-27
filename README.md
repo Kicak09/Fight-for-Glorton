@@ -51,7 +51,7 @@ Można też grać na klawiaturze (dwie osoby) i padami. Pauza: Esc lub przycisk 
 
 ## Zawartość
 
-- **14 postaci**, każda z 4 mocami i SUPER (razem 70)
+- **23 postacie**, każda z 4 mocami i SUPER (razem 115)
 - **12 plansz** z własnymi pułapkami, które poszerzają się przy większej liczbie graczy
 - **8 trybów**, w tym drużynowe, plus turniej
 - **18 przedmiotów** i **10 utrudnień**

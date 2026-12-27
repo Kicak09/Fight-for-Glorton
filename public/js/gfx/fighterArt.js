@@ -3,6 +3,7 @@
 import { FIGHTERS } from '../data/fighters.js';
 import { COLORS } from '../data/cosmetics.js';
 import { INK, TAU, canvas, shape, line, ell, rr, poly, star, dark, lite, mix, rgba, lerp, clamp, nick, rag, ink, side } from './draw.js';
+import { people } from './ludzie.js';
 
 const S = 2.6, HS = .84; // skala bitmap i wielkość głowy
 const circ = (x, y, r, b) => g => ell(g, x, y, r, b), BONE = '#d9c49a', IRON = '#6f7480', RUST = '#8a4a2c', LEATHER = '#5b3a28', WOOD = '#7a5233', BRASS = '#b0803a', CLOTH = '#3a2f38';
@@ -213,6 +214,8 @@ const BACK = {
   cape2: { sw: .3, sp: .8, d(g, c) { for (const [a, l] of [[2.5, 46], [2.9, 38]]) { g.save(); g.translate(2, -6); g.rotate(a); shape(g, h => { h.moveTo(0, -5); h.quadraticCurveTo(l * .5, -10, l, -4); h.lineTo(l - 7, 1); h.lineTo(l + 2, 6); h.quadraticCurveTo(l * .5, 6, 0, 5); h.closePath(); }, c, { d: 5 }); nick(g, 6, 0, l * .7, .05, 2.8); g.restore(); } } },
 };
 
+{ const L = people({ circ, hatch, stroke, sock, teeth, trunk, robe, belt, pauldron, lampGlow, BONE, IRON, LEATHER, WOOD, BRASS }); Object.assign(HEADS, L.H); Object.assign(BODIES, L.B); Object.assign(PROPS, L.P); }
+
 // ——— Pieczenie części ———
 const BOX = { // [x0, y0, szer, wys] w jednostkach postaci
   ok: [-62, -94, 126, 160], atak: [-62, -94, 126, 160], bol: [-62, -94, 126, 160], body: [-44, -86, 88, 92], ua: [-10, -12, 42, 30], fa: [-14, -14, 46, 36], ha: [-14, -14, 34, 28], gr: [-14, -14, 28, 32], th: [-12, -13, 38, 30], sh: [-12, -13, 38, 30], bo: [-16, -18, 44, 24], sho: [-22, -24, 46, 40] };
@@ -257,7 +260,7 @@ function bones(x, y, tx, ty, l1, l2, bend) { const dx = tx - x, dy = ty - y, d =
 export function drawFighter(g, look, P, t, o = {}) {
   if (!FIGHTERS[look.char]) look = { ...look, char: 'halina' };
   const p = { ...REST, ...P }, s = sprites(look), b = BODIES[look.char], by = p.bob, at = (q, x, y, a, k = 1) => { g.save(); g.translate(x, y); g.rotate(a); if (k !== 1) g.scale(k, 1); put(g, q); g.restore(); };
-  g.save(); g.rotate(p.lean); g.scale(2 - p.squash > 1.4 ? 1.4 : 2 - p.squash, p.squash);
+  g.save(); if (b.z) g.scale(b.z[0], b.z[1]); g.rotate(p.lean); g.scale(2 - p.squash > 1.4 ? 1.4 : 2 - p.squash, p.squash);
   if (p.rot) { g.translate(0, -46); g.rotate(p.rot); g.translate(0, 46); }
   const bk = look.back && BACK[look.back] ? look.back : b.cape ? 'cape' + b.cape : 0; if (bk) { const B = BACK[bk], v = o.speed || 0; if (bk === 'plecak' && v > .3) { flame(g, -34, -6, -5 - Math.abs(Math.sin(t * 40)) * 3); flame(g, -21, -6, -5 - Math.abs(Math.cos(t * 37)) * 3); } at(s.back(bk), -8, -58 + by, Math.sin(t * 5) * B.sw + Math.min(1.1, v * B.sp)); }
   // Ręka w dwóch krokach: bark pod głową, przedramię z bronią nad nią. Uniesiona ręka idzie cała za głowę, żeby nie zasłaniała twarzy.

@@ -146,5 +146,100 @@ export const FIGHTERS = {
       x: { name: 'Wylewka', type: 'rain', sprite: 'cegla', count: 20, every: 4, dmg: 8, kb: 9, r: 22 },
     },
   },
+  // ——— Nasi ludzie ———
+  babasia: {
+    name: 'Babcia Basia', tag: 'Dla każdego ma prezent', w: 98, spd: .99, jump: 1, pow: .96, h: 82, prop: 'torba', c: '#c0392b',
+    moves: {
+      n: { name: 'Prezent niespodzianka', type: 'random', cd: 34, pool: [
+        { type: 'shot', sprite: 'prezent', dmg: 9, kb: 8, speed: 12, grav: .22, vy: -3, r: 15, life: 80 },
+        { type: 'shot', sprite: 'prezent', dmg: 6, kb: 4, speed: 12, grav: .22, vy: -3, r: 15, life: 80, status: ['burn', 90] },
+        { type: 'shot', sprite: 'prezent', dmg: 4, kb: 1, speed: 12, grav: .22, vy: -3, r: 15, life: 80, status: ['freeze', 60] },
+        { type: 'shot', sprite: 'skarpeta', dmg: 5, kb: 5, speed: 13, count: 3, spread: 22, r: 12, life: 55 }] },
+      s: { name: 'Szalik na drutach', type: 'hook', sprite: 'szalik', dmg: 9, kb: 6, ang: 65, len: 270, cd: 75 },
+      u: { name: 'Balony urodzinowe', type: 'rise', sprite: 'prezent', dmg: 7, kb: 7, ang: 85, vy: -16.5, vx: 3.5, dur: 15, glide: 80, cd: 20 },
+      d: { name: 'Nie otwieraj przed świętami', type: 'trap', sprite: 'prezent', dmg: 14, kb: 11, r: 90, trig: 46, life: 900, arm: 40, max: 2, cd: 85 },
+      x: { name: 'Gwiazdka przyszła wcześniej', type: 'rain', sprite: 'prezent', count: 22, every: 5, dmg: 11, kb: 10, r: 25, explode: 80 },
+    },
+  },
+  dziadek: {
+    name: 'Dziadek Kazik', tag: 'Wszystko wie za babcię', w: 88, spd: 1.02, jump: 1.02, pow: .99, h: 72, prop: 'laska', c: '#b5763a',
+    moves: {
+      n: { name: 'Dobra rada', type: 'shot', sprite: 'dymek', dmg: 6, kb: 5, speed: 9, homing: .55, r: 14, life: 75, cd: 36 },
+      s: { name: 'Encyklopedia, tom trzeci', type: 'shot', sprite: 'ksiazka', dmg: 11, kb: 9, speed: 13, vy: -4, grav: .32, r: 17, life: 90, cd: 58 },
+      u: { name: 'Znam skrót', type: 'blink', up: true, dist: 245, dmg: 8, kb: 8, ang: 85, r: 62, cd: 20 },
+      d: { name: 'A nie mówiłem?', type: 'counter', dur: 38, dmg: 13, kb: 12, cd: 90 },
+      x: { name: 'Wszystko wie za babcię', type: 'rain', sprite: 'dymek', count: 26, every: 4, dmg: 9, kb: 9, r: 22, status: ['confuse', 60] },
+    },
+  },
+  michal: {
+    name: 'Michał Tenisista', tag: 'Gem, set i po meczu', w: 108, spd: 1.06, jump: 1.02, pow: 1.04, h: 90, prop: 'rakieta', c: '#3a7a4a',
+    moves: {
+      n: { name: 'As serwisowy', type: 'shot', sprite: 'tenis', dmg: 7, kb: 6, speed: 21, bounce: 1, r: 11, life: 55, cd: 30 },
+      s: { name: 'Forhend z rozbiegu', type: 'dash', dmg: 12, kb: 9, ang: 42, speed: 16, dur: 18, cd: 66 },
+      u: { name: 'Smecz z wyskoku', type: 'rise', sprite: 'gwiazda', dmg: 9, kb: 9, ang: 82, vy: -17.5, vx: 4, dur: 14, cd: 20 },
+      d: { name: 'Return', type: 'counter', dur: 34, dmg: 13, kb: 12, cd: 90 },
+      x: { name: 'Maszyna do piłek', type: 'flock', sprite: 'tenis', count: 36, every: 3, dmg: 6, kb: 8, r: 16, speed: 19 },
+    },
+  },
+  ignacy: {
+    name: 'Ignacy Barista', tag: 'Podwójne, bez cukru', w: 94, spd: 1.1, jump: 1.04, pow: 1.06, h: 96, prop: 'kolba', c: '#8a5a34',
+    moves: {
+      n: { name: 'Gorące espresso', type: 'shot', sprite: 'filizanka', dmg: 7, kb: 5, speed: 13, vy: -3, grav: .24, r: 13, life: 80, status: ['burn', 70], cd: 30 },
+      s: { name: 'Para z dyszy', type: 'beam', sprite: 'para', dmg: 1.6, kb: 2.4, len: 175, wide: 46, dur: 32, tick: 6, status: ['burn', 40], cd: 80 },
+      u: { name: 'Kop kofeinowy', type: 'rise', sprite: 'kawa', dmg: 8, kb: 8, ang: 85, vy: -18, vx: 3.5, dur: 14, cd: 20 },
+      d: { name: 'Rozlana latte', type: 'trap', sprite: 'latte', puddle: true, dmg: 2.2, kb: 1, r: 54, life: 260, status: ['slow', 50], max: 2, cd: 110 },
+      x: { name: 'Potrójne na wynos', type: 'rain', sprite: 'filizanka', count: 26, every: 4, dmg: 9, kb: 9, r: 20, status: ['burn', 70] },
+    },
+  },
+  basia: {
+    name: 'Doktor Basia', tag: 'Następny proszę', w: 92, spd: 1.06, jump: 1.05, pow: 1.2, h: 84, prop: 'strzykawka', c: '#3f8f8a',
+    moves: {
+      n: { name: 'Zastrzyk', type: 'shot', sprite: 'strzykawka', dmg: 6, kb: 4, speed: 17, r: 10, life: 50, status: ['slow', 60], cd: 26 },
+      s: { name: 'Stetoskop', type: 'hook', sprite: 'lina', dmg: 9, kb: 6, ang: 70, len: 280, cd: 72 },
+      u: { name: 'Dyżur bez snu', type: 'rise', sprite: 'leczenie', dmg: 7, kb: 8, ang: 85, vy: -17.5, vx: 3.5, dur: 14, cd: 20 },
+      d: { name: 'Opatrunek', type: 'burst', sprite: 'leczenie', dmg: 6, kb: 7, r: 105, delay: 16, heal: 14, cd: 300 },
+      x: { name: 'Karetki na sygnale', type: 'flock', sprite: 'karetka', count: 11, every: 9, dmg: 13, kb: 12, r: 40, speed: 14, ground: true },
+    },
+  },
+  bartek: {
+    name: 'Doktor Bartek', tag: 'Zaboli tylko trochę', w: 108, spd: .98, jump: .99, pow: 1.3, h: 90, prop: 'mlotek', c: '#4a6a94',
+    moves: {
+      n: { name: 'Nieczytelna recepta', type: 'shot', sprite: 'recepta', dmg: 4.5, kb: 3.8, speed: 17, count: 3, spread: 16, r: 13, life: 50, cd: 28 },
+      s: { name: 'Nosze, z drogi!', type: 'dash', dmg: 12, kb: 9, ang: 48, speed: 14, dur: 22, cd: 70 },
+      u: { name: 'Winda na oddział', type: 'rise', sprite: 'piorun', dmg: 9, kb: 9, ang: 86, vy: -18, vx: 2.8, dur: 15, cd: 20 },
+      d: { name: 'Defibrylator', type: 'burst', sprite: 'piorun', dmg: 9, kb: 7, r: 115, delay: 16, status: ['stun', 34], cd: 100 },
+      x: { name: 'Odsunąć się! Trzysta!', type: 'rain', sprite: 'piorun', count: 14, every: 8, dmg: 14, kb: 13, r: 42, bolt: true },
+    },
+  },
+  zuzia: {
+    name: 'Zuzia Położna', tag: 'Oddychamy spokojnie', w: 94, spd: 1.05, jump: 1.06, pow: 1.0, h: 84, prop: 'butelka', c: '#a8506e',
+    moves: {
+      n: { name: 'Smoczek', type: 'shot', sprite: 'smoczek', dmg: 6, kb: 5, speed: 14, bounce: 2, grav: .2, vy: -2, r: 12, life: 80, cd: 26 },
+      s: { name: 'Pieluchomerang', type: 'shot', sprite: 'pielucha', dmg: 8, kb: 7, speed: 14, back: 22, r: 17, life: 90, pierce: true, cd: 56 },
+      u: { name: 'Bocian podrzuci', type: 'rise', sprite: 'pioro', dmg: 6, kb: 7, ang: 85, vy: -17, vx: 4, dur: 14, glide: 80, cd: 20 },
+      d: { name: 'Kołysanka', type: 'burst', sprite: 'fala', dmg: 4, kb: .5, r: 120, delay: 18, status: ['stun', 52], cd: 190 },
+      x: { name: 'Nalot bocianów', type: 'flock', sprite: 'bocian', count: 26, every: 4, dmg: 8, kb: 9, r: 25, speed: 16 },
+    },
+  },
+  filip: {
+    name: 'Filip Psycholog', tag: 'I co pan wtedy poczuł?', w: 92, spd: 1.04, jump: 1.04, pow: 1.08, h: 88, prop: 'notes', c: '#7a4a8a',
+    moves: {
+      n: { name: 'Trudne pytanie', type: 'shot', sprite: 'pytanie', dmg: 6, kb: 5, speed: 10, grow: .35, r: 13, life: 55, pierce: true, cd: 34 },
+      s: { name: 'Kozetka', type: 'summon', sprite: 'kozetka', dmg: 11, kb: 9, speed: 9, life: 90, r: 27, max: 1, cd: 88 },
+      u: { name: 'Przełom w terapii', type: 'rise', sprite: 'gwiazda', dmg: 8, kb: 8, ang: 86, vy: -17.5, vx: 3.5, dur: 14, cd: 20 },
+      d: { name: 'Hipnoza', type: 'burst', sprite: 'fala', dmg: 5, kb: 2, r: 135, delay: 14, status: ['confuse', 110], cd: 150 },
+      x: { name: 'Terapia grupowa', type: 'burst', sprite: 'fala', dmg: 11, kb: 9, r: 290, delay: 28, repeat: 3, gap: 26, status: ['confuse', 150], armor: true },
+    },
+  },
+  pilot: {
+    name: 'Kazik Pilot', tag: 'Mówi wasz kapitan', w: 100, spd: 1.06, jump: 1.02, pow: 1.1, h: 90, prop: 'smiglo', c: '#8a3a2e',
+    moves: {
+      n: { name: 'Papierowy samolocik', type: 'shot', sprite: 'samolocik', dmg: 6, kb: 5, speed: 11, homing: .5, r: 12, life: 80, cd: 32 },
+      s: { name: 'Lot koszący', type: 'dash', dmg: 10, kb: 8, ang: 45, speed: 16, dur: 20, air: true, cd: 64 },
+      u: { name: 'Katapulta i spadochron', type: 'rise', sprite: 'parasol', dmg: 7, kb: 7, ang: 85, vy: -18, vx: 3, dur: 14, glide: 110, cd: 20 },
+      d: { name: 'Zgubiony bagaż', type: 'shot', sprite: 'walizka', dmg: 11, kb: 8, speed: 0, vy: 4, grav: .5, r: 17, life: 90, ang: 60, cd: 46 },
+      x: { name: 'Luk bagażowy', type: 'rain', sprite: 'walizka', count: 20, every: 5, dmg: 12, kb: 11, r: 26, explode: 80 },
+    },
+  },
 };
 export const FIGHTER_IDS = Object.keys(FIGHTERS);
