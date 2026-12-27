@@ -6,10 +6,18 @@ import path from 'node:path';
 import os from 'node:os';
 import { exec } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
-const { WebSocketServer } = createRequire(import.meta.url)('./ws.cjs');
+import ws from './ws.cjs';
+const { WebSocketServer } = ws;
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../public');
+// Pliki gry: z folderu public albo, w wersji .exe, z pamięci (patrz server/exe.js).
+const ROOT = path.resolve(import.meta.url ? path.dirname(fileURLToPath(import.meta.url)) : '.', '../public');
+let pack = null;
+export const usePack = files => { pack = files; };
+const read = (url, done) => {
+  if (pack) return done(Object.hasOwn(pack, url) ? null : new Error('brak pliku'), pack[url]);
+  const file = path.join(ROOT, url);
+  file.startsWith(ROOT + path.sep) ? fs.readFile(file, done) : done(new Error('poza folderem'));
+};
 export const MAX_PLAYERS = 16;
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 
@@ -50,11 +58,10 @@ export function createServer() {
     if (url === '/') url = mobile && !/\btv\b/.test(query) ? '/pad.html' : '/index.html';
     if (url === '/p' || url === '/pad') url = '/pad.html';
     if (url === '/tv') url = '/index.html';
-    const file = path.join(ROOT, url);
-    if (!file.startsWith(ROOT + path.sep) || (req.method !== 'GET' && req.method !== 'HEAD')) { res.writeHead(404); return res.end(); }
-    fs.readFile(file, (err, data) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(404); return res.end(); }
+    read(url, (err, data) => {
       if (err) { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('Nie ma takiej strony'); }
-      res.writeHead(200, { 'content-type': MIME[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' });
+      res.writeHead(200, { 'content-type': MIME[path.extname(url)] || 'application/octet-stream', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' });
       res.end(req.method === 'HEAD' ? undefined : data);
     });
   });
@@ -138,12 +145,12 @@ export function createServer() {
   return server;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+export function main(fail = () => process.exit(1)) {
   let port = Number(process.env.PORT) || 3000, tries = 0;
   const server = createServer();
   server.on('error', e => {
     if (e.code === 'EADDRINUSE' && tries++ < 15) return server.listen(++port, '0.0.0.0');
-    console.error('Nie udało się uruchomić serwera:', e.message); process.exit(1);
+    console.error('Nie udało się uruchomić serwera:', e.message); fail();
   });
   server.on('listening', () => {
     const ips = lanAddresses();
@@ -151,7 +158,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     console.log(`  Ekran (TV / laptop):  http://localhost:${port}`);
     for (const a of ips.slice(0, 3)) console.log(`  Telefony:             http://${a.address}:${port}/p   (${a.name})`);
     if (!ips.length) console.log('  Brak sieci lokalnej: połącz komputer z tym samym Wi-Fi co telefony.');
-    console.log('\n  Zostaw to okno otwarte. Koniec: Ctrl+C\n');
+    console.log('\n  Zostaw to okno otwarte. Aby zakończyć grę, zamknij je.\n');
     if (!process.env.NO_OPEN) {
       const url = `http://localhost:${port}`;
       const cmd = process.platform === 'win32' ? `start "" "${url}"` : process.platform === 'darwin' ? `open "${url}"` : `xdg-open "${url}"`;
@@ -160,3 +167,4 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   });
   server.listen(port, '0.0.0.0');
 }
+if (import.meta.url && process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
