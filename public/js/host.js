@@ -47,8 +47,8 @@ function join(pid, profile, on, re) {
 }
 // Pakiet z telefonu: [pid, 1, x, y, trzymane, liczniki naciśnięć x3]
 function pad(b) { const p = players.get(b[0]); if (!p || b[1] !== 1) return; const i = p.input; p.inAt = performance.now(); i.x = Math.max(-1, Math.min(1, (b[2] - 127) / 120)); i.y = Math.max(-1, Math.min(1, (b[3] - 127) / 120)); i.bits = b[4]; const c = [b[5] & 15, b[5] >> 4, b[6] & 15, b[6] >> 4, b[7] & 15]; if (i.c) c.forEach((v, k) => { if (v !== i.c[k]) press(i, KEYS[k]); }); i.c = c; }
-// Telefon nadaje co 0,1 s. Gdy zamilknie, postać staje, zamiast biec w przepaść.
-setInterval(() => { const t = performance.now(); for (const p of players.values()) if (p.kind === 'pad' && p.inAt && t - p.inAt > 700) { p.input.x = p.input.y = p.input.bits = 0; } }, 200);
+// Telefon daje znak co najmniej co 0,6 s. Gdy zamilknie, postać staje, zamiast biec w przepaść, a po 3 s walczy sama do jego powrotu.
+setInterval(() => { const t = performance.now(); for (const p of players.values()) if (p.kind === 'pad' && p.inAt && t - p.inAt > 1000) { p.input.x = p.input.y = p.input.bits = 0; } }, 200);
 function press(i, k) { i.buf[k] = 9; i.dir[k] = [i.x, i.y]; }
 // Naciśnięcia czekają do 9 klatek, aż postać skończy poprzedni ruch. Kierunek pamiętamy z chwili naciśnięcia.
 function toSim(i, f) {
@@ -73,7 +73,7 @@ const BN = ['Stefan', 'Grażyna', 'Bogdan', 'Krysia', 'Zenek', 'Halinka', 'Miete
 const inMatch = () => phase === 'intro' || phase === 'game';
 // W trakcie meczu wygląd jest zamrożony (kolory drużyn), zmiany wejdą w następnej rundzie.
 function looks() { if (inMatch()) return; for (const p of players.values()) R.looks.set(p.pid, { ...p.profile }); }
-let lobT; function lobby() { clearTimeout(lobT); lobT = setTimeout(sendLobby, 40); if (phase === 'lobby') cards(); }
+let lobT, cardT = 0; function lobby() { clearTimeout(lobT); lobT = setTimeout(sendLobby, 150); if (phase === 'lobby' && !cardT) cardT = setTimeout(() => { cardT = 0; if (phase === 'lobby') cards(); }, 120); }
 function sendLobby() { const cap = captain(); all({ t: 'lobby', phase, paused, cap, opt, party: party && { r: party.r, n: party.n }, players: humans().map(p => ({ pid: p.pid, name: p.profile.name, char: p.profile.char, color: p.profile.color, team: p.team, ready: p.ready, on: p.on })) }); const c = players.get(cap); $('caphint').textContent = c ? `Kapitan: ${c.profile.name} (ustawia grę telefonem)` : 'Ustawieniami steruje też telefon kapitana'; }
 function cards() {
   const l = humans().sort((a, b) => a.pid - b.pid), n = l.length, box = $('cards'), tot = Math.max(4, n + (n < 16 ? 1 : 0)), cols = tot <= 4 ? 2 : tot <= 9 ? 3 : 4; $('cnt').textContent = n; $('cntt').textContent = n === 1 ? 'gracz' : n % 10 > 1 && n % 10 < 5 && (n < 10 || n > 20) ? 'gracze' : 'graczy';
@@ -100,7 +100,7 @@ function drawOpts() {
 function mystery() { const c = el('canvas'); c.width = 520; c.height = 200; const g = c.getContext('2d'), ids = shuffle(ARENA_IDS).slice(0, 4); g.fillStyle = '#1d1316'; g.fillRect(0, 0, 520, 200); ids.forEach((id, i) => { g.fillStyle = COLORS[(i * 5 + 2) % 16][0]; g.beginPath(); g.moveTo(i * 130 + 24, 0); g.lineTo(i * 130 + 154, 0); g.lineTo(i * 130 + 106, 200); g.lineTo(i * 130 - 24, 200); g.fill(); }); g.fillStyle = 'rgba(12,6,8,.55)'; g.fillRect(0, 0, 520, 200); text(g, '?', 260, 70, 110, '#e2d1a8'); return c; }
 
 // Kto rozłączył się w poczekalni na dłużej niż 45 s, zwalnia miejsce.
-setInterval(() => { if (phase === 'lobby') for (const p of [...players.values()]) if (p.kind === 'pad' && !p.on && Date.now() - p.offAt > 45000) { send({ t: 'kick', pid: p.pid }); players.delete(p.pid); lobby(); } }, 5000);
+setInterval(() => { if (phase === 'lobby') for (const p of [...players.values()]) if (p.kind === 'pad' && !p.on && Date.now() - p.offAt > 180000) { send({ t: 'kick', pid: p.pid }); players.delete(p.pid); lobby(); } }, 5000);
 
 // ——— Mecz ———
 const lastPlayed = { mode: null, arena: null };
@@ -146,8 +146,8 @@ function cmd(pid, c, v) {
 }
 
 // ——— Pętla ———
-let prev = performance.now(), acc = 0, stT = 0; const inputs = new Map();
-function step() { for (const f of world.fighters) { const p = players.get(f.id); if (!p || f.id >= 200) continue; if (!p.on && !f.bot) f.bot = 1; else if (p.on && f.bot) f.bot = 0; inputs.set(f.id, toSim(p.input, f)); } world.step(inputs); }
+let cardI = 0, lobF = 0, prev = performance.now(), acc = 0, stT = 0; const inputs = new Map();
+function step() { for (const f of world.fighters) { const p = players.get(f.id); if (!p || f.id >= 200) continue; const away = !p.on || p.kind === 'pad' && p.inAt && performance.now() - p.inAt > 3000; f.bot = away ? 1 : 0; inputs.set(f.id, toSim(p.input, f)); } world.step(inputs); }
 function events(quiet) { for (const e of world.events) { R.event(e, world); if (!quiet) { S.play(e); if (e.k === 'hit' && e.id < 100 && !e.light) tell(e.id, { t: 'v', p: Math.round(e.p) }); else if (e.k === 'ko') { if (e.id < 100) tell(e.id, { t: 'v', p: 40, ko: 1 }); if (e.by && e.by < 100) tell(e.by, { t: 'v', p: 15, won: 1 }); } else if (e.k === 'item' && e.id < 100) tell(e.id, { t: 'it', n: e.name }); else if (e.k === 'nope' && e.id < 100) tell(e.id, { t: 'nope' }); } } world.events.length = 0; }
 function frame(now) {
   requestAnimationFrame(frame); const raw = Math.min(.1, (now - prev) / 1000); prev = now; if (!world) return; const t0 = performance.now(); locals(); const quiet = phase === 'title' || phase === 'lobby' || phase === 'results';
@@ -155,9 +155,10 @@ function frame(now) {
   if (!paused && phase !== 'intro') { acc += raw * speed; let n = 0; while (acc >= 1 / 60 && n++ < 6) { acc -= 1 / 60; step(); events(quiet); } if (n >= 6) acc = 0; }
   if (phase === 'game' && world.over) { speed = endT < .9 ? .28 : 1; endT += raw; if (endT > 3) finish(); }
   if (quiet && world.over) attract();
-  R.draw(world, paused ? 0 : raw * (speed < 1 ? .4 : 1), { noHud: quiet, noTags: quiet }); R.perf(performance.now() - t0 > 14 ? raw * 1000 : Math.min(raw * 1000, 18));
-  if (phase === 'lobby') { for (const p of players.values()) if (p.cv && p.cv.isConnected) stage(p, now / 1000); } if (phase === 'results') { podT += raw; podium(); if (autoNext > 0) { autoNext -= raw; $('next').textContent = `Następna runda (${Math.max(0, Math.ceil(autoNext))})`; if (autoNext <= 0) next(); } }
-  if ((stT += raw) > .12 && phase === 'game') { stT = 0; for (const f of world.fighters) if (f.id < 100) { const m = { t: 'st', d: Math.round(f.dmg), l: MODES[world.mode].lives ? f.lives : null, s: f.score, u: Math.floor(f.ult / 4) * 4, x: f.out ? 2 : f.dead ? 1 : 0, h: f.held ? f.held.uses : 0, q: f.st.confuse ? 1 : 0, c: ['n', 's', 'd'].filter(k => f.cd[k] > 12).join('') }, j = JSON.stringify(m), p = players.get(f.id); if (p && p.last !== j) { p.last = j; tell(f.id, m); } } }
+  if (phase !== 'lobby' || ++lobF % 3 === 0) R.draw(world, paused ? 0 : raw * (speed < 1 ? .4 : 1), { noHud: quiet, noTags: quiet }); R.perf(performance.now() - t0 > 14 ? raw * 1000 : Math.min(raw * 1000, 18));
+  if (phase === 'lobby') { const l = [...players.values()].filter(p => p.cv && p.cv.isConnected); for (let i = 0; i < Math.min(l.length, 3); i++) stage(l[cardI++ % l.length], now / 1000); } // po trzy karty na klatkę, żeby tłum nie dławił ekranu
+  if (phase === 'results') { podT += raw; podium(); if (autoNext > 0) { autoNext -= raw; $('next').textContent = `Następna runda (${Math.max(0, Math.ceil(autoNext))})`; if (autoNext <= 0) next(); } }
+  if ((stT += raw) > .2 && phase === 'game') { stT = 0; for (const f of world.fighters) if (f.id < 100) { const m = { t: 'st', d: Math.round(f.dmg), l: MODES[world.mode].lives ? f.lives : null, s: f.score, u: Math.floor(f.ult / 4) * 4, x: f.out ? 2 : f.dead ? 1 : 0, h: f.held ? f.held.uses : 0, q: f.st.confuse ? 1 : 0, c: ['n', 's', 'd'].filter(k => f.cd[k] > 12).join('') }, j = JSON.stringify(m), p = players.get(f.id); if (p && p.last !== j) { p.last = j; tell(f.id, m); } } }
 }
 function stage(p, t) { const c = p.cv, d = Math.min(devicePixelRatio || 1, 2), w = Math.round(c.clientWidth * d), h = Math.round(c.clientHeight * d); if (!w) return; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const g = c.getContext('2d'); g.clearRect(0, 0, w, h); const k = Math.min(h / 178, w / 128); g.save(); g.translate(w / 2 - 4 * k, h * .8); g.scale(k, k); drawFighter(g, p.profile, p.ready && p.kind === 'pad' ? winPose(t, p.pid) : poseOf({ run: 0, vx: 0, vy: 0, face: 1, id: p.pid, st: {}, ground: 1, act: 'free' }, t), t); g.restore(); }
 function podium() { const c = $('podium'), d = Math.min(devicePixelRatio || 1, 2), w = Math.round(c.clientWidth * d), h = Math.round(c.clientHeight * d); if (!w || !h) return; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const g = c.getContext('2d'); g.clearRect(0, 0, w, h); const k = h / 330; g.save(); g.translate(w / 2, h); g.scale(k, k); [[0, 0, 128], [1, -190, 84], [2, 190, 54]].forEach(([i, x, H]) => { const q = winners[i]; if (!q) return; const up = Math.min(1, Math.max(0, podT * 2.4 - (2 - i) * .7)), e = 1 - (1 - up) ** 3, y = -H * e; shape(g, z => rr(z, x - 82, y, 164, H + 20, 8), ['#a87c34', '#77747a', '#6e4a30'][Math.min(2, q.place - 1)], { d: 12, lw: 4 }); text(g, q.place + '', x, y + 32, 40, '#fff'); g.save(); g.translate(x, y); g.scale(i ? 1.12 : 1.32, i ? 1.12 : 1.32); if (up > 0) drawFighter(g, q.look, winPose(podT, i), podT); g.restore(); if (i === 0 && q.cry && podT > 1.2) { g.font = "22px 'Grenze Gotisch'"; const tw = g.measureText(q.cry).width + 34; shape(g, z => { rr(z, 78, y - 186, tw, 46, 4); }, '#e2d1a8', { d: 4 }); g.fillStyle = '#0b070c'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(q.cry, 78 + tw / 2, y - 162); } }); g.restore(); }

@@ -26,6 +26,7 @@ Podczas gry internet nie jest potrzebny. Najlepiej działa w Chrome lub Edge.
 - **Kod prowadzi pod zły adres**: kliknij „Nie działa? Pokaż inny adres” pod kodem.
 - **Sieć dla gości** często blokuje połączenia między urządzeniami. Użyj zwykłej sieci albo hotspotu.
 
+- **Dużo graczy**: komputer podłącz do routera **kablem**, a telefony trzymaj w sieci 5 GHz. To pomaga najbardziej. Internet nie ma znaczenia, liczy się samo Wi-Fi.
 - **Połączenie się rwie**: kolorowa kropka u góry kontrolera pokazuje jego jakość. Podejdź bliżej routera i wyłącz oszczędzanie baterii w telefonie. Po zerwaniu telefon sam wraca do walki.
 
 Każdy może ustawić przyciski po swojemu: w menu telefonu **Ułóż przyciski**. Przeciągnij przycisk w wygodne miejsce, a − i + zmieniają jego wielkość. Telefon to zapamiętuje.

@@ -3,6 +3,8 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
+import crypto from 'node:crypto';
 import os from 'node:os';
 import { exec } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -39,6 +41,15 @@ export function lanAddresses() {
   return out.sort((a, b) => b.score - a.score).map(({ name, address }) => ({ name, address }));
 }
 
+// Spakowany plik i jego odcisk: telefon pobiera grę raz, a po odświeżeniu tylko pyta, czy coś się zmieniło.
+const packed = new Map();
+function prepare(url, data) {
+  const old = packed.get(url); if (old && old.data.equals(data)) return old;
+  const zip = /\.(html|js|css|svg|webmanifest)$/.test(url) ? zlib.gzipSync(data) : null, f = { data, zip, tag: '"' + crypto.createHash('sha1').update(data).digest('hex').slice(0, 16) + '"' };
+  packed.set(url, f); return f;
+}
+const photoTag = p => p ? p.length + p.slice(-24) : '';
+
 function cleanProfile(p) {
   const s = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, '').slice(0, n);
   const photo = typeof p.photo === 'string' && p.photo.length < 150000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p.photo) ? p.photo : null;
@@ -61,8 +72,11 @@ export function createServer() {
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(404); return res.end(); }
     read(url, (err, data) => {
       if (err) { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('Nie ma takiej strony'); }
-      res.writeHead(200, { 'content-type': MIME[path.extname(url)] || 'application/octet-stream', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' });
-      res.end(req.method === 'HEAD' ? undefined : data);
+      const f = prepare(url, data), zip = f.zip && /\bgzip\b/.test(req.headers['accept-encoding'] || ''), head = { 'content-type': MIME[path.extname(url)] || 'application/octet-stream', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', etag: f.tag, vary: 'accept-encoding' };
+      if (req.headers['if-none-match'] === f.tag) { res.writeHead(304, head); return res.end(); }
+      if (zip) head['content-encoding'] = 'gzip';
+      res.writeHead(200, head);
+      res.end(req.method === 'HEAD' ? undefined : zip ? f.zip : data);
     });
   });
 
@@ -70,6 +84,16 @@ export function createServer() {
   let host = null;
   const slots = new Map(); // pid -> {token, ws, profile, seen}
   const send = (ws, m) => { if (ws && ws.readyState === 1) ws.send(typeof m === 'string' ? m : JSON.stringify(m)); };
+
+  // Do telefonu ze słabym zasięgiem nie pchamy zaległości: stan gry czeka i idzie tylko najświeższy.
+  const jam = ws => !ws || ws.bufferedAmount > 1200;
+  function toPad(s, m) {
+    if (m && m.t === 'st') { if (jam(s.ws)) { s.st = m; return; } s.st = null; }
+    else if (m && m.t === 'v' && jam(s.ws)) return;
+    send(s.ws, m);
+  }
+  function toAll(j, lobby) { for (const s of slots.values()) { if (!s.ws) continue; if (lobby) { if (s.ws.lob === j) continue; if (jam(s.ws)) { s.lob = j; continue; } s.lob = null; s.ws.lob = j; } send(s.ws, j); } }
+  const flush = setInterval(() => { for (const s of slots.values()) { if (jam(s.ws)) continue; if (s.lob) { const j = s.lob; s.lob = null; s.ws.lob = j; send(s.ws, j); } if (s.st) { const m = s.st; s.st = null; send(s.ws, m); } } }, 200);
 
   function takeHost(ws) {
     if (host && host !== ws) { send(host, { t: 'replaced' }); host.close(); }
@@ -102,8 +126,8 @@ export function createServer() {
       ws.on('message', (data, bin) => {
         if (bin || ws !== host) return;
         let m; try { m = JSON.parse(data); } catch { return; }
-        if (m.t === 'to') { const s = slots.get(m.pid); if (s) send(s.ws, m.m); }
-        else if (m.t === 'all') { const j = JSON.stringify(m.m); for (const s of slots.values()) send(s.ws, j); }
+        if (m.t === 'to') { const s = slots.get(m.pid); if (s) toPad(s, m.m); }
+        else if (m.t === 'all') toAll(JSON.stringify(m.m), m.m && m.m.t === 'lobby');
         else if (m.t === 'kick') { const s = slots.get(m.pid); if (s) { slots.delete(m.pid); send(s.ws, { t: 'kicked' }); if (s.ws) s.ws.close(); send(host, { t: 'gone', pid: m.pid }); } }
       });
       ws.on('close', () => { if (host === ws) { host = null; for (const s of slots.values()) send(s.ws, { t: 'tv', on: false }); } });
@@ -118,7 +142,8 @@ export function createServer() {
     if (!slot) slots.set(pid, slot = { token, profile: null });
     if (slot.ws) { const old = slot.ws; slot.ws = null; send(old, { t: 'elsewhere' }); old.close(); }
     slot.ws = ws; slot.seen = Date.now();
-    send(ws, { t: 'hi', pid, tv: !!host });
+    slot.st = slot.lob = null;
+    send(ws, { t: 'hi', pid, tv: !!host, ph: photoTag(slot.profile && slot.profile.photo) });
     if (slot.profile) send(host, { t: 'join', pid, profile: slot.profile, re: true }); // re: nowe połączenie, ekran ma odesłać stan gry
     ws.on('message', (data, bin) => {
       if (slot.ws !== ws) return;
@@ -129,7 +154,7 @@ export function createServer() {
       }
       let m; try { m = JSON.parse(data); } catch { return; }
       if (!m || typeof m !== 'object') return;
-      if (m.t === 'profile') { slot.profile = cleanProfile(m.profile || {}); return send(host, { t: 'join', pid, profile: slot.profile }); }
+      if (m.t === 'profile') { const old = slot.profile; slot.profile = cleanProfile(m.profile || {}); if (m.keep && old) slot.profile.photo = old.photo; return send(host, { t: 'join', pid, profile: slot.profile }); }
       if (m.t === 'echo') return send(ws, m);
       if (m.t === 'leave') { slots.delete(pid); send(host, { t: 'gone', pid }); return ws.close(); }
       if (m.t === 'cmd') send(host, { t: 'cmd', pid, c: String(m.c || '').slice(0, 30), v: m.v });
@@ -138,15 +163,16 @@ export function createServer() {
   });
 
   const beat = setInterval(() => {
-    for (const ws of wss.clients) { if (ws.misses >= 5) { ws.terminate(); continue; } ws.misses++; ws.ping(); }
-  }, 4000); // Wi-Fi w telefonach potrafi zamilknąć na kilka sekund: zrywamy dopiero po ok. 20 s ciszy
-  server.on('close', () => clearInterval(beat));
+    for (const ws of wss.clients) { if (ws.misses >= 9) { ws.terminate(); continue; } ws.misses++; ws.ping(); }
+  }, 4000); // Wi-Fi w telefonach potrafi zamilknąć na kilka sekund: zrywamy dopiero po ok. 36 s ciszy
+  server.on('close', () => { clearInterval(beat); clearInterval(flush); });
   server.shutdown = () => { for (const c of wss.clients) c.terminate(); server.close(); };
   wss.on('error', () => {});
   return server;
 }
 
 export function main(fail = () => process.exit(1)) {
+  try { os.setPriority(os.constants.priority.PRIORITY_ABOVE_NORMAL); } catch { } // telefony mają pierwszeństwo przed rysowaniem gry
   let port = Number(process.env.PORT) || 3000, tries = 0;
   const server = createServer();
   server.on('error', e => {

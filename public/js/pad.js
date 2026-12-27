@@ -16,23 +16,34 @@ let ws, pid = 0, L = null, tab = 'hero', ready = false, playing = false, st = {}
 
 // ——— Połączenie ———
 const send = m => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }, cmd = (c, v) => send({ t: 'cmd', c, v });
-let pT; function profile(now) { mem.set('wylot-me', JSON.stringify(me)); clearTimeout(pT); pT = setTimeout(() => send({ t: 'profile', profile: { ...me, name: me.name.trim() || 'Gracz ' + pid } }), now ? 0 : 220); theme(); }
+// Zdjęcie wysyłamy tylko, gdy ekran go jeszcze nie ma. Reszta profilu to parę bajtów.
+let photoAt = null; const photoTag = p => p ? p.length + p.slice(-24) : '';
+function sendProfile() { if (!ws || ws.readyState !== 1 || photoAt === null) return; const keep = photoTag(me.photo) === photoAt, q = { ...me, name: me.name.trim() || 'Gracz ' + pid }; if (keep) delete q.photo; else photoAt = photoTag(me.photo); send({ t: 'profile', profile: q, keep }); }
+let pT; function profile(now) { mem.set('wylot-me', JSON.stringify(me)); clearTimeout(pT); pT = setTimeout(sendProfile, now ? 0 : 350); theme(); }
 function conn(s) { $('conn').hidden = !s; $('conn').textContent = s || ''; }
-// Połączenie pilnuje się samo: co 1,5 s pytamy serwer, a po 5 s ciszy łączymy od nowa. Stare gniazda ignorujemy.
-let rx = 0, tick = 0, stopped = false, reT = 0, ping = 0;
-function drop() { clearTimeout(reT); if (ws) { const o = ws; ws = null; o.onmessage = o.onclose = o.onerror = null; try { o.close(); } catch { } } }
-function again(ms) { drop(); if (stopped) return; conn('Łączę ponownie'); reT = setTimeout(connect, ms); }
-setInterval(() => { const t = performance.now(); if (t - tick > 3500) rx = Math.max(rx, t - 3400); tick = t; if (stopped || !ws) return; if (t - rx > 5000) return again(0); send({ t: 'echo', at: t }); }, 1500);
-function wakeUp() { if (document.hidden || stopped) return; retry = 300; if (!ws || ws.readyState > 1) return again(0); rx = Math.min(rx, performance.now() - 3400); send({ t: 'echo', at: performance.now() }); setTimeout(() => { if (ws && performance.now() - rx > 1500 && !stopped) again(0); }, 1500); }
-addEventListener('online', wakeUp); addEventListener('pageshow', e => { if (e.persisted) wakeUp(); }); $('conn').onclick = () => { stopped = false; retry = 300; again(0); };
+// Połączenie pilnuje się samo. Gdy zapada cisza, otwieramy drugie obok, a stare zostaje, dopóki nowe się nie odezwie.
+let nx = null, nxAt = 0, rx = 0, tick = 0, echoAt = 0, stopped = false, reT = 0, ping = 0, weak = false;
+const kill = o => { if (o) { o.onmessage = o.onclose = o.onerror = null; try { o.close(); } catch { } } };
+function drop() { clearTimeout(reT); reT = 0; kill(ws); kill(nx); ws = nx = null; }
+function later(ms) { if (stopped || reT) return; conn('Łączę ponownie'); reT = setTimeout(() => { reT = 0; connect(); }, ms * (.7 + Math.random() * .6)); }
+function lost(s) { if (s === nx) nx = null; else if (s === ws) ws = null; else return; if (!ws && !nx) { later(retry); retry = Math.min(3000, retry * 1.5); } }
+setInterval(() => {
+  const t = performance.now(); if (t - tick > 3500) rx = Math.max(rx, t - 3000); tick = t; if (stopped) return;
+  if (!ws) { if (nx ? t - nxAt > 9000 : !reT) connect(); return; }
+  if (t - echoAt > 1900) { echoAt = t; if (!ws.bufferedAmount) send({ t: 'echo', at: t }); }
+  if (t - rx > 3500 && !weak) { weak = true; conn('Słabe Wi-Fi, chwileczkę'); $('net').className = 'bad'; }
+  if (t - rx > 4500 && (!nx || t - nxAt > 7000)) connect();
+}, 1000);
+function wakeUp() { if (document.hidden || stopped) return; retry = 300; if (!ws) { if (!nx) { clearTimeout(reT); reT = 0; connect(); } return; } rx = Math.min(rx, performance.now() - 2500); echoAt = performance.now(); send({ t: 'echo', at: echoAt }); }
+addEventListener('online', wakeUp); addEventListener('pageshow', e => { if (e.persisted) wakeUp(); }); $('conn').onclick = () => { if (!stopped) return; stopped = false; retry = 300; drop(); connect(); };
 function net(ms) { ping = ping ? ping * .6 + ms * .4 : ms; const n = $('net'); n.className = ping < 70 ? 'ok' : ping < 180 ? 'mid2' : 'bad'; n.textContent = Math.round(ping) + ' ms'; }
 function connect() {
-  drop(); rx = performance.now(); const me_ = ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?role=pad&token=${encodeURIComponent(token)}`); ws.binaryType = 'arraybuffer';
-  ws.onmessage = e => {
-    if (me_ !== ws) return; rx = performance.now(); const m = JSON.parse(e.data);
+  kill(nx); nxAt = performance.now(); const me_ = nx = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?role=pad&token=${encodeURIComponent(token)}`); me_.binaryType = 'arraybuffer';
+  me_.onmessage = e => {
+    if (me_ !== ws && me_ !== nx) return; const m = JSON.parse(e.data); if (me_ === ws && nx && m.t === 'elsewhere') return; if (me_ === nx) { kill(ws); ws = nx; nx = null; } rx = performance.now(); if (weak) { weak = false; conn(tvOn ? '' : 'Czekam na ekran gry'); }
     switch (m.t) {
       case 'echo': net(performance.now() - m.at); break;
-      case 'hi': pid = m.pid; retry = 300; tvOn = m.tv; conn(tvOn ? '' : 'Czekam na ekran gry'); profile(true); if (ready) cmd('ready', true); break;
+      case 'hi': pid = m.pid; retry = 300; tvOn = m.tv; conn(tvOn ? '' : 'Czekam na ekran gry'); photoAt = m.ph || ''; sendProfile(); if (ready) cmd('ready', true); break;
       case 'tv': tvOn = m.on; conn(tvOn ? '' : 'Ekran gry się rozłączył, czekam'); break;
       case 'lobby': L = m; if (m.phase === 'lobby' || m.phase === 'title') { play(false); teamCol = null; const my = m.players.find(p => p.pid === pid); if (my) ready = my.ready; } else if (m.phase === 'results' && playing) resultBtn(); pauseSheet(); header(); if (tab === 'game' && !document.activeElement.matches('select')) page(); break;
       case 'game': lastMode = m; break;
@@ -41,10 +52,10 @@ function connect() {
       case 'v': hit(m); break; case 'it': note(m.n + '!'); vib(25); break; case 'nope': vib(8); break;
       case 'place': over(`${m.place}. miejsce${m.pts != null ? '\nMasz ' + m.pts + ' pkt' : ''}`); vib(m.place === 1 ? [60, 40, 60, 40, 160] : 40); break;
       case 'color': me.color = m.c; mem.set('wylot-me', JSON.stringify(me)); theme(); if (tab === 'style') page(); break;
-      case 'full': drop(); conn('Komplet: 16 graczy już gra. Czekam na miejsce.'); reT = setTimeout(connect, 5000); break; case 'kicked': stopped = true; drop(); play(false); conn('Gospodarz usunął Cię z gry. Dotknij tutaj, aby wrócić.'); break; case 'elsewhere': stopped = true; drop(); play(false); conn('Grasz teraz w innej karcie. Dotknij, aby grać tutaj.'); break;
+      case 'full': drop(); conn('Komplet: 16 graczy już gra. Czekam na miejsce.'); reT = setTimeout(() => { reT = 0; connect(); }, 5000); break; case 'kicked': stopped = true; drop(); play(false); conn('Gospodarz usunął Cię z gry. Dotknij tutaj, aby wrócić.'); break; case 'elsewhere': stopped = true; drop(); play(false); conn('Grasz teraz w innej karcie. Dotknij, aby grać tutaj.'); break;
     }
   };
-  ws.onclose = () => { if (me_ !== ws) return; again(retry); retry = Math.min(2000, retry * 1.5); };
+  me_.onclose = () => lost(me_);
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) release(); else wakeUp(); });
 
@@ -80,7 +91,7 @@ function photoPage(p) {
   const paint = (q, n) => { q.fillStyle = '#8d7a5a'; q.fillRect(0, 0, n, n); if (!crop) return; const i = crop.img, b = n / Math.min(i.width, i.height) * crop.z, w = i.width * b, h = i.height * b, mx = (w - n) / 2, my = (h - n) / 2; crop.x = Math.max(-mx / n, Math.min(mx / n, crop.x)); crop.y = Math.max(-my / n, Math.min(my / n, crop.y)); q.drawImage(i, (n - w) / 2 + crop.x * n, (n - h) / 2 + crop.y * n, w, h); };
   if (crop) {
     paint(g, 480); const pts = new Map(); let d0 = 0, z0 = 1; const z = el('input'); c.onpointerdown = e => { c.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()]; d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); z0 = crop.z; } }; c.onpointermove = e => { const o = pts.get(e.pointerId); if (!o) return; if (pts.size === 1) { const w = c.clientWidth; crop.x += (e.clientX - o[0]) / w; crop.y += (e.clientY - o[1]) / w; } pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2 && d0) { const [a, b] = [...pts.values()]; crop.z = Math.max(1, Math.min(5, z0 * Math.hypot(a[0] - b[0], a[1] - b[1]) / d0)); z.value = crop.z; } paint(g, 480); }; c.onpointerup = c.onpointercancel = e => pts.delete(e.pointerId);
-    p.append(c, el('p', '', 'Przesuń i przybliż, tak aby twarz wypełniła koło.')); z.type = 'range'; z.min = 1; z.max = 5; z.step = .02; z.value = crop.z; z.setAttribute('aria-label', 'Przybliżenie'); z.oninput = () => { crop.z = +z.value; paint(g, 480); }; p.append(z); const ok = el('button', 'wide big', 'Użyj zdjęcia'); ok.onclick = () => { const o = document.createElement('canvas'); o.width = o.height = 256; paint(o.getContext('2d'), 256); me.photo = o.toDataURL('image/jpeg', .84); crop = null; vib(20); profile(true); page(); }; const no = el('button', 'wide plain', 'Anuluj'); no.onclick = () => { crop = null; page(); }; p.append(ok, no);
+    p.append(c, el('p', '', 'Przesuń i przybliż, tak aby twarz wypełniła koło.')); z.type = 'range'; z.min = 1; z.max = 5; z.step = .02; z.value = crop.z; z.setAttribute('aria-label', 'Przybliżenie'); z.oninput = () => { crop.z = +z.value; paint(g, 480); }; p.append(z); const ok = el('button', 'wide big', 'Użyj zdjęcia'); ok.onclick = () => { const o = document.createElement('canvas'); o.width = o.height = 224; paint(o.getContext('2d'), 224); me.photo = o.toDataURL('image/jpeg', .78); crop = null; vib(20); profile(true); page(); }; const no = el('button', 'wide plain', 'Anuluj'); no.onclick = () => { crop = null; page(); }; p.append(ok, no);
   } else {
     if (me.photo) { const i = new Image(); i.onload = () => g.drawImage(i, 0, 0, 480, 480); i.src = me.photo; } else { paint(g, 480); drawHead(g, { char: me.char, color: me.color, hat: 'domyslna' }, 40, 30, 400); }
     p.append(c, el('p', '', 'Zdjęcie zastąpi twarz postaci. Czapka i dodatki zostają. Trafia tylko do komputera z grą, w Waszej sieci.')); const b = el('button', 'wide big', me.photo ? 'Zmień zdjęcie' : 'Zrób lub wybierz zdjęcie'); b.onclick = () => f.click(); p.append(b); if (me.photo) { const x = el('button', 'wide plain', 'Usuń zdjęcie'); x.onclick = () => { me.photo = null; profile(true); page(); }; p.append(x); }
@@ -141,10 +152,12 @@ function move(x, y) {
   if (cfg.up) { const u = sy < -.62; if (u && !upHeld) { cnt[0] = (cnt[0] + 1) & 15; bits |= 1; } if (!u && upHeld && !BT.j.classList.contains('on')) bits &= ~1; upHeld = u; } flush();
 }
 function release() { for (const id of [...touches.keys()]) { setBtn(id, null); touches.delete(id); } lift(); }
-let fT = 0; function flush(now) { dirty = true; const t = performance.now(); if (now || t - lastSend > 15) return out(); if (!fT) fT = setTimeout(() => { fT = 0; if (dirty) out(); }, 15); }
-function out() { if (!ws || ws.readyState !== 1 || !playing) return; if (ws.bufferedAmount > 400) return; dirty = false; // zatkane łącze: nie zbieramy zaległości, zaraz pójdzie świeży stan
-  lastSend = performance.now(); ws.send(new Uint8Array([1, Math.round(127 + sx * 120), Math.round(127 + sy * 120), bits, cnt[0] | cnt[1] << 4, cnt[2] | cnt[3] << 4, cnt[4]])); }
-setInterval(() => { if (playing && performance.now() - lastSend > 90) out(); }, 100);
+// Nadajemy oszczędnie: przyciski od razu, gałka najwyżej 30 razy na sekundę i tylko, gdy naprawdę się zmieniła. Wi-Fi dławi się liczbą pakietów.
+let fT = 0, lastKey = ''; const gap = () => ping > 120 || ws && ws.bufferedAmount ? 66 : 33, q12 = v => Math.round(v * 12) / 12;
+function flush(now) { if (now) return out(); if (!fT) fT = setTimeout(() => { fT = 0; out(); }, Math.max(0, gap() - (performance.now() - lastSend))); }
+function out(force) { if (!ws || ws.readyState !== 1 || !playing || ws.bufferedAmount > 400) return; const x = Math.round(127 + q12(sx) * 120), y = Math.round(127 + q12(sy) * 120), key = [x, y, bits, ...cnt].join(); if (!force && key === lastKey) return; lastKey = key; lastSend = performance.now(); ws.send(new Uint8Array([1, x, y, bits, cnt[0] | cnt[1] << 4, cnt[2] | cnt[3] << 4, cnt[4]])); }
+// Podtrzymanie: gdy trzymasz coś wciśnięte, co 0,2 s, w spoczynku co 0,6 s.
+setInterval(() => { if (playing && performance.now() - lastSend > (sx || sy || bits ? 190 : 580)) out(true); }, 100);
 const C = $('ctl');
 // Dotyk: przy każdym zdarzeniu porównujemy pełną listę palców, więc żaden nie „zawiśnie” ani się nie zgubi.
 const TOUCH = 'ontouchstart' in window;
