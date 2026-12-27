@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WYLOT!</title><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/css/fonts.css"><link rel="stylesheet" href="/css/host.css"></head>
+<body>
+<canvas id="cv"></canvas>
+<section id="title" class="scr on"><div class="logo"><b>WYLOT!</b><span>imprezowa bijatyka na telefony i telewizor</span></div><button id="go" class="big">Zaczynamy</button><p class="hint">Kliknij albo naciśnij Enter</p></section>
+<section id="lobby" class="scr">
+  <div class="left"><div class="logo small"><b>WYLOT!</b></div>
+    <div class="join"><canvas id="qr" width="400" height="400" role="img" aria-label="Kod QR do dołączenia telefonem"></canvas><p class="how">Zeskanuj telefonem<br>w tej samej sieci Wi-Fi</p><p class="url" id="url"></p><button id="ip" class="link" hidden>Nie działa? Pokaż inny adres</button></div>
+    <div class="local"><button id="addkb">+ Gracz na klawiaturze</button><button id="full">Pełny ekran</button><button id="snd">Dźwięk: wł.</button></div></div>
+  <div class="mid"><h2><span id="cnt">0</span> <small id="cntt">graczy</small></h2><div id="cards"></div><p id="keys" hidden></p></div>
+  <div class="right"><div id="opts"></div><button id="start" class="big">Start</button><p class="hint" id="caphint"></p></div>
+</section>
+<section id="intro" class="scr thru"><div class="box"><p id="i-round"></p><h1 id="i-mode"></h1><p id="i-desc"></p><h3 id="i-arena"></h3><p id="i-mut"></p></div><div id="count"></div></section>
+<section id="pause" class="scr"><div class="panel"><h1>Pauza</h1><button data-c="resume" class="big">Gramy dalej</button><button data-c="quit">Zakończ i wróć do poczekalni</button></div></section>
+<section id="results" class="scr"><h1 id="r-title"></h1><canvas id="podium"></canvas><div class="rcols"><div id="r-table"></div><div id="r-awards"></div></div><button id="next" class="big">Dalej</button></section>
+<section id="busy" class="scr"><div class="panel"><h1 id="b-title"></h1><p id="b-text"></p><button id="b-btn" class="big"></button></div></section>
+<div id="msg" role="status"></div>
+<script type="module" src="/js/host.js"></script></body></html>

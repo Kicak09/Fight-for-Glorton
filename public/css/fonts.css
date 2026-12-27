@@ -1,0 +1,14 @@
+@font-face{font-family:'Titan One';src:url(/fonts/titan-one-latin-ext-400-normal.woff2) format('woff2');unicode-range:U+0100-02AF,U+1E00-1EFF,U+20A0-20CF;font-display:swap}
+@font-face{font-family:'Titan One';src:url(/fonts/titan-one-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2122,U+2212;font-display:swap}
+@font-face{font-family:'Barlow Semi Condensed';font-weight:600;src:url(/fonts/barlow-semi-condensed-latin-ext-600-normal.woff2) format('woff2');unicode-range:U+0100-02AF,U+1E00-1EFF}
+@font-face{font-family:'Barlow Semi Condensed';font-weight:600;src:url(/fonts/barlow-semi-condensed-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2212}
+@font-face{font-family:'Barlow Semi Condensed';font-weight:800;src:url(/fonts/barlow-semi-condensed-latin-ext-800-normal.woff2) format('woff2');unicode-range:U+0100-02AF,U+1E00-1EFF}
+@font-face{font-family:'Barlow Semi Condensed';font-weight:800;src:url(/fonts/barlow-semi-condensed-latin-800-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2212}
+:root{--ink:#1c1330;--night:#2b1640;--plum:#42235f;--paper:#fff3dc;--sun:#ffc21f;--hot:#ff4b3e;--sea:#19c9c9;--muted:#cdb9e8}
+*{box-sizing:border-box;margin:0}
+body{font-family:'Barlow Semi Condensed',system-ui,sans-serif;font-weight:600;color:var(--paper);background:var(--night)}
+h1,h2,h3,b,.big,button{font-family:'Titan One','Barlow Semi Condensed',sans-serif;font-weight:400}
+button{color:var(--ink);background:var(--paper);border:.18em solid var(--ink);border-radius:.6em;box-shadow:0 .22em 0 var(--ink);padding:.5em .9em;font-size:1em;cursor:pointer}
+button:active{transform:translateY(.16em);box-shadow:0 .06em 0 var(--ink)}
+button:focus-visible{outline:.2em solid var(--sea);outline-offset:.15em}
+.big{background:var(--sun)}

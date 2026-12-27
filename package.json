@@ -1,0 +1,12 @@
+{
+  "name": "wylot",
+  "version": "1.0.0",
+  "description": "WYLOT! Imprezowa bijatyka na telewizor, sterowana telefonami",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=18" }
+}
